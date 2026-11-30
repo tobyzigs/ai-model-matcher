@@ -1,5 +1,5 @@
 {
-"updated": "2026-11-25",
+"updated": "2026-11-30",
 "tools": [
 {
 "tool": "Midjourney",
@@ -29,8 +29,8 @@
 "tool": "Ideogram",
 "maker": "Ideogram AI",
 "kind": "Image",
-"latest": "Ideogram 4.5",
-"price": 15,
+"latest": "Ideogram 4.6",
+"price": 20,
 "free": true,
 "api": true,
 "url": "https://ideogram.ai/pricing",
@@ -70,7 +70,7 @@
 "free": true,
 "api": false,
 "url": "https://www.canva.com/pricing/",
-"note": "AI inside a design editor. Pro caps AI use; $119.99 a year, for up to 5 people.",
+"note": "AI inside a design editor. Pro caps AI use; $144 a year for one person.",
 "best": "design"
 },
 {
@@ -157,7 +157,7 @@
 "maker": "Higgsfield AI",
 "kind": "Image + video",
 "latest": "Soul 2.0",
-"price": 19,
+"price": 15,
 "free": true,
 "api": true,
 "url": "https://higgsfield.ai/pricing",

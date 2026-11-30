@@ -1,5 +1,5 @@
 {
-"updated": "2026-11-25",
+"updated": "2026-11-30",
 "tools": {
 "OpenRouter": {
 "does": "One account and one bill for hundreds of AI models, including most models in this list.",
@@ -59,7 +59,7 @@
 },
 "Canva Pro": {
 "does": "Easy design editor for social posts, flyers, and brand kits.",
-"cost": "$119.99/year or $12.99/mo, for up to 5 people",
+"cost": "$144/year, for one person",
 "setup": "Easy",
 "instead": null,
 "url": "https://www.canva.com/pricing/",
@@ -93,7 +93,7 @@
 "does": "Keyword, ranking, and competitor SEO data, paid only for what you use.",
 "cost": "Pay as you go; $50 minimum top-up",
 "setup": "Technical",
-"instead": "Instead of Semrush ($139.95/mo) or Ahrefs ($129/mo)",
+"instead": "Instead of Semrush ($139/mo) or Ahrefs ($129/mo)",
 "url": "https://dataforseo.com/pricing",
 "use": "Keyword and ranking data"
 },
@@ -131,7 +131,7 @@
 },
 "Buffer": {
 "does": "Schedules social media posts.",
-"cost": "Free up to 3 channels; $5 per channel/mo",
+"cost": "Free up to 3 channels; $6 per channel/mo ($5 billed yearly)",
 "setup": "Easy",
 "instead": null,
 "url": "https://buffer.com/pricing",
@@ -285,7 +285,7 @@
 "does": "Beginner SEO tool for keyword and site checks.",
 "cost": "$29/mo",
 "setup": "Easy",
-"instead": "Instead of Semrush ($139.95/mo)",
+"instead": "Instead of Semrush ($139/mo)",
 "url": "https://ahrefs.com/pricing",
 "use": "Basic SEO checks"
 },
