@@ -18,12 +18,13 @@ def rows(n=60, date="2026-11-29"):
     return out
 
 
-def pages(all_rows, size=100):
-    """Splits rows into the two queries the README lists, as saved Firecrawl results."""
+def pages(all_rows, size=100, offsets=None):
+    """Splits rows into the two queries the README lists, as saved Firecrawl results.
+    offsets: the offsets to save for each query (default: just the pages that hold rows)."""
     out = {}
     for where, test in (("%22rank%22%3C%3D40", lambda r: r["rank"] <= 40), ("%22rank%22%3E40", lambda r: r["rank"] > 40)):
         q = [r for r in all_rows if test(r)]
-        for off in range(0, max(len(q), 1), size):
+        for off in (offsets or range(0, max(len(q), 1), size)):
             body = {"rows": [{"row": r} for r in q[off:off + size]], "num_rows_total": len(q)}
             out["%s-%d" % (where[-4:], off)] = {"rawHtml": json.dumps(body),
                                                "metadata": {"sourceURL": BASE + "&where=" + where + "&offset=%d&length=%d" % (off, size)}}
@@ -58,6 +59,20 @@ class BuildArena(unittest.TestCase):
         self.assertEqual(len(out["models"]), 60)
         self.assertEqual(out["models"][0]["aa"], "Model 0")
         self.assertEqual(set(out["models"][0]["s"]), set(CATS))
+
+    def test_readme_pages_with_empty_trailing_pages_publish(self):
+        # 60 models: the rank <= 40 query has 320 rows, the rank > 40 query 160 rows, so its offsets 200 and 300 are empty
+        r = self.run_build(pages(rows(), offsets=[0, 100, 200, 300]))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(len(self.published()["models"]), 60)
+
+    def test_wrong_query_keeps_old_file(self):
+        p = pages(rows())
+        k = sorted(p)[0]
+        p[k]["metadata"]["sourceURL"] = p[k]["metadata"]["sourceURL"].replace("%3C%3D40", "%3C%3D30")
+        r = self.run_build(p)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertEqual(self.published(), {"old": True})
 
     def test_missing_page_keeps_old_file(self):
         p = pages(rows())

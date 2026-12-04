@@ -56,22 +56,27 @@ def load_pages(folder):
             raise FeedError(f + ": no source URL with where and offset; save the Firecrawl result as is")
         if not isinstance(d.get("rows"), list) or not isinstance(d.get("num_rows_total"), int):
             raise FeedError(f + ": not a datasets-server rows page")
-        e = queries.setdefault(q["where"][0], {"total": d["num_rows_total"], "pages": {}})
-        if e["total"] != d["num_rows_total"]:
-            raise FeedError(f + ": row total changed between pages; save all pages again")
+        if not q.get("length"):
+            raise FeedError(f + ": source URL has no length")
+        e = queries.setdefault(q["where"][0], {"total": d["num_rows_total"], "size": int(q["length"][0]), "pages": {}})
+        if e["total"] != d["num_rows_total"] or e["size"] != int(q["length"][0]):
+            raise FeedError(f + ": row total or page size changed between pages; save all pages again")
         e["pages"][int(q["offset"][0])] = [r["row"] if "row" in r else r for r in d["rows"]]
-    if len(queries) != 2:
-        raise FeedError("expected pages for 2 queries (rank <= 40 and rank > 40), found %d" % len(queries))
+    if set(queries) != {'"rank"<=40', '"rank">40'}:
+        raise FeedError("expected pages for exactly 2 queries, \"rank\"<=40 and \"rank\">40; found " + ", ".join(sorted(queries)))
     rows = []
     for where, e in queries.items():
-        got = []
-        for off in sorted(e["pages"]):
-            if off != len(got):
-                raise FeedError("%s: page at offset %d is missing" % (where, len(got)))
-            got += e["pages"][off]
-        if len(got) != e["total"]:
-            raise FeedError("%s: got %d rows, expected %d" % (where, len(got), e["total"]))
-        rows += got
+        total, size = e["total"], e["size"]
+        for off in range(0, total, size):  # every page that must hold rows
+            if off not in e["pages"]:
+                raise FeedError("%s: page at offset %d is missing" % (where, off))
+            want = min(size, total - off)
+            if len(e["pages"][off]) != want:
+                raise FeedError("%s: page at offset %d has %d rows, expected %d" % (where, off, len(e["pages"][off]), want))
+            rows += e["pages"][off]
+        for off, pg in e["pages"].items():  # pages past the end are fine only when empty
+            if off % size or (off >= total and pg):
+                raise FeedError("%s: unexpected page at offset %d" % (where, off))
     return rows
 
 

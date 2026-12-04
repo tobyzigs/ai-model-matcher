@@ -319,7 +319,7 @@ const COLS=[
   {k:'gpqa',t:'GPQA',src:'GPQA Diamond',s:'0 to 100 · higher is better',num:1,v:'sa',cell:r=>'<td class="num">'+meter(r.gpqa,100)+'</td>'},
   {k:'ii',t:'Smarts',src:'AA Intelligence Index',s:'0 to 100 · higher is better',num:1,v:'sa',cell:r=>'<td class="num">'+meter(r.ii,60)+'</td>'},
   {k:'codeval',t:'Coding per $',src:'Coding ÷ Typical cost',s:'higher is better',num:1,v:'psa',cell:r=>'<td class="num">'+(r.codeval==null?NA:isFinite(r.codeval)?Math.round(r.codeval).toLocaleString():'free')+'</td>'},
-  {k:'where',t:'Where to buy',v:'psra',cell:r=>'<td>'+(r.isImg?'Maker or host API':r.sub?'<a href="'+esc(r.url)+'" target="_blank" rel="noopener">Monthly plan</a>':r.where==='OpenRouter'?'OpenRouter':'<span class="tag direct">Maker only</span>')+'</td>'}
+  {k:'where',t:'Where to buy',v:'psra',cell:r=>'<td>'+(r.arOnly?'<span class="na">Not confirmed</span>':r.isImg?'Maker or host API':r.sub?'<a href="'+esc(r.url)+'" target="_blank" rel="noopener">Monthly plan</a>':r.where==='OpenRouter'?'OpenRouter':'<span class="tag direct">Maker only</span>')+'</td>'}
 ];
 const PLANCOL={k:'plan',t:'Monthly plan',num:1,v:'psra',src:'Cheapest paid plan, subscription tools',s:'lower is better',cell:r=>'<td class="num">'+(r.sub?(r.plan!=null?'$'+r.plan.toFixed(2)+'/mo':NA):NA)+'</td>'};
 const NOTESCOL={k:'notes',t:'About this tool',v:'psra',src:'Subscription tools',s:'',cell:r=>'<td class="notes">'+(r.sub?'<b>'+esc(r.kind)+'</b> · free plan: '+(r.freePlan?'yes':'no')+' · developer API: '+(r.api?'yes':'no')+'<br>'+esc(r.note):'')+'</td>'};
@@ -436,7 +436,7 @@ function filtered(){
 function head(){
   $('head').innerHTML=cols().map(c=>{
     const aria=state.sort[0]===c.k?' aria-sort="'+(state.sort[1]==='asc'?'ascending':'descending')+'"':'';
-    return '<th class="'+(c.num?'num':'')+(c.sticky?' sticky':'')+(c.cls?' '+c.cls:'')+'"'+aria+'><button type="button" data-k="'+c.k+'" title="'+esc((c.d?c.d+' ':'')+'Click to sort.')+'">'+c.t+(c.src?'<small class="src">'+c.src+'</small>':'')+(c.s?'<small>'+c.s+'</small>':'')+'</button></th>'}).join('');
+    return '<th class="'+(c.num?'num':'')+(c.sticky?' sticky':'')+(c.cls?' '+c.cls:'')+'"'+aria+'><button type="button" data-k="'+c.k+'" title="'+esc((c.d?c.d+' ':'')+'Click to sort.')+'">'+esc(c.t)+(c.src?'<small class="src">'+esc(c.src)+'</small>':'')+(c.s?'<small>'+esc(c.s)+'</small>':'')+'</button></th>'}).join('');
 }
 
 let HELP=null,NOTE=null,TREND=null,ARENA=null;
@@ -522,7 +522,7 @@ function render(){renderHelpers();renderNotable();renderTrending();
   const pool=scored.length?scored:list;
   const best=(arr,f,asc)=>{let b=null;for(const r of arr){const v=f(r);if(v==null||!isFinite(v))continue;if(b==null||(asc?v<b.v:v>b.v))b={r,v}}return b&&b.r};
   const p1=list[0],p2=best(pool.filter(r=>r.blend>0),r=>r.blend,true),p3=state.sort[0]==='rel'?null:best(pool,r=>r.code),p4=best(list,r=>r.ctx),p5=state.sort[0]==='rel'?best(pool,r=>r.rel):null;
-  const card=(cls,k,r,extra)=>r?'<div class="pick'+cls+'"><span class="k">'+k+'</span><span class="n">'+esc(r.model)+'</span><span class="d">'+esc(r.prov)+' · '+extra(r)+'</span></div>':'';
+  const card=(cls,k,r,extra)=>r?'<div class="pick'+cls+'"><span class="k">'+esc(k)+'</span><span class="n">'+esc(r.model)+'</span><span class="d">'+esc(r.prov)+' · '+extra(r)+'</span></div>':'';
   const P=proj();
   if(P&&list.length){const pr=r=>P.img?(r.pImg!=null?'$'+r.pImg.toFixed(3)+' per image':r.arOnly?'price not listed':r.isImg?'no API (download or app only)':r.pimg!=null?fmt$(r.pimg)+' per 1M image tokens':'price not listed'):typ(r);
     const hi=best(list,r=>r._score),cheap=best(list.filter(r=>r._tier<=2&&(r._price||0)>0),r=>r._price,true);

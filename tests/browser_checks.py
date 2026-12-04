@@ -63,6 +63,17 @@ async def main():
             await pg.reload(); await pg.wait_for_selector('[data-p="image"]'); await pg.wait_for_timeout(300)
             check(await pg.locator("#pwned, #pwned2").count() == 0, f"{w}px: markup in a score adds no element")
             check(await pg.locator("#body tr").count() > 5, f"{w}px: base model list still loads with a bad feed")
+            label = {"cats": [{"id": "overall", "t": "Overall"}, {"id": "art", "t": "<b id=pwned3>Art</b><img id=pwned4 src=x>"}],
+                     "models": [{"n": "MAI-Image-2.7", "aa": "MAI-Image-2.7", "org": "Microsoft AI", "s": {"overall": 1378, "art": 1376}},
+                                {"n": "Other", "org": "X", "s": {"overall": 1200, "art": 1300}}]}
+            await ctx.unroute("**/arena.json")
+            await ctx.route("**/arena.json", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(label)))
+            await pg.reload(); await pg.wait_for_selector('[data-p="image"]'); await pg.wait_for_timeout(300)
+            await pg.select_option("#bestfor", "art"); await pg.wait_for_timeout(300)
+            check(await pg.locator("#pwned3, #pwned4").count() == 0, f"{w}px: markup in a category label adds no element through Best for")
+            check("<b id=pwned3>" in await pg.locator("#head").inner_text(), f"{w}px: the category label shows as plain text in the column header")
+            arow = pg.locator("#body tr", has_text="Other").first
+            check("Not confirmed" in await arow.inner_text(), f"{w}px: an Arena-only row says Not confirmed under Where to buy")
             check(not errs, f"{w}px: no script errors {errs}")
             await ctx.close()
         await b.close()
