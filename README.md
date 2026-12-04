@@ -10,15 +10,29 @@ A weekly Claude scheduled task ("AI Model Matcher weekly update") refreshes the 
 2. `python3 -I scripts/build.py` (run from the repo root) writes `models.json`, which is copied to `app/models.json`.
 3. It rechecks subscription tool prices in `app/subs.json` and helper tool prices in `app/tools.json`, and picks up to 10 new tools for `app/notable.json` (New and notable money savers). It also fills `app/trending.json` (Trending on GitHub this week) and checks it with `python3 -I scripts/check_trending.py`; see below.
 4. It saves the Artificial Analysis image leaderboard to `data/img.md` and runs `python3 -I scripts/build_images.py` to refresh `app/images.json`.
-5. It commits and pushes. Netlify publishes each push.
+5. It saves the Arena category scores to `data/arena/` and runs `python3 -I scripts/build_arena.py` to refresh `app/arena.json`; see below.
+6. It commits and pushes. Netlify publishes each push.
 
 ## Files
 
 - `app/`: the published site (page, data, icons, install files).
 - `src/index.html`: the page source, also published as a Claude artifact.
 - `scripts/make_app.py src/index.html app/index.html`: builds the installable page from the source.
+- `scripts/build_arena.py`: builds `app/arena.json` from the pages saved in `data/arena/`.
 - `scripts/check_trending.py`: checks `app/trending.json` (at most 10 repos, every field filled, links that go to github.com). The section stays hidden while the list is empty.
 - `scripts/build.py`: builds the model data. Since November 2026 the Artificial Analysis feed sends only Intelligence Index v5 (and no per-test results), so the script keeps each model's last published per-test score from `app/models.json` and never carries Smarts forward.
+
+## Arena category scores
+
+`app/arena.json` holds each image model's Arena (arena.ai) Text-to-Image score overall and in 7 categories: 3D, Art, Cartoon, Commercial design, Photorealistic, Portraits, and Text in images. The page uses it for the radar chart on the image projects and for the **Best for** filter.
+
+The weekly task's step for it (its prompt holds the same text):
+
+> Arena category scores (app/arena.json): delete the old files in data/arena/. Then save these 8 pages from Arena's public Hugging Face data with Firecrawl scrape (formats ["rawHtml"], maxAge 0), one file each, as data/arena/p1.json to p8.json: `https://datasets-server.huggingface.co/filter?dataset=lmarena-ai/leaderboard-dataset&config=text_to_image&split=latest&where=%22rank%22%3C%3D40&offset=O&length=100` with O = 0, 100, 200, 300, and the same URL with `%3E40` in place of `%3C%3D40` and O = 0, 100, 200, 300 (8 pages in all, p1 to p8; a page with no rows is fine). Run `python3 -I scripts/build_arena.py -v` after `scripts/build_images.py`. If it stops with an error, keep last week's app/arena.json and say so in the final message. Lines starting with "--" are Arena models with no match in app/images.json; they still show on the page with Arena scores only. If one is clearly the same model as an Artificial Analysis name, add it to ALIAS in the script.
+
+Safety checks: the builder stops and leaves the published `app/arena.json` unchanged if a query other than the two listed shows up, any page that should hold rows is missing or short (empty pages past the end are fine), the row totals change between pages, the 8 categories have different publish dates or model counts, any model lacks one of the 8 scores, or there are fewer than 50 models. It writes a temporary file and replaces `app/arena.json` only after the new file reads back. Each saved page must be the Firecrawl result as is, because the builder reads the page's address from it.
+
+How names match: the script first compares names exactly, then without the setting in brackets (such as "(Medium)" or "(max)"), and ALIAS covers names the two sites spell differently. Each Artificial Analysis model takes at most one Arena model, the higher-rated one.
 
 ## Trending on GitHub this week
 
@@ -28,4 +42,4 @@ The weekly task's step for `app/trending.json` (its prompt holds the same text):
 
 Scope: the 10 biggest weekly gains among the repos on GitHub's weekly Trending page (GitHub picks that set of about 25), not every repo on GitHub. The page shows the list in that order, and drops any entry that fails its own checks, so a bad file never stops the rest of the page.
 
-Checks: `python3 -I -m unittest discover -s tests` (the file checker) and `node --test tests/*.test.mjs` (the page code with bad feeds).
+Checks: `python3 -I -m unittest discover -s tests` (the file checker and the Arena builder), `node --test tests/*.test.mjs` (the page code with bad feeds), and `python3 tests/browser_checks.py` (keyboard focus, a missing or bad `arena.json`, at phone and desktop widths; needs Playwright with Chromium).
