@@ -2,7 +2,8 @@
 # matched to the model names in app/images.json (Artificial Analysis).
 # Input: the datasets-server pages saved in data/arena/ (see README, "Arena category scores").
 # Usage: python3 -I scripts/build_arena.py   (run from the repo root, after scripts/build_images.py)
-import json, glob, re, datetime, sys
+import json, glob, re, datetime, sys, os
+from urllib.parse import urlparse, parse_qs
 
 CATS = [("overall", "Overall"), ("3d_modeling", "3D"), ("art", "Art"), ("cartoon", "Cartoon"),
         ("commercial_design", "Commercial design"), ("photorealistic", "Photorealistic"),
@@ -36,16 +37,57 @@ def key(s, strip):
     return " ".join(re.sub(r"[^a-z0-9.\[\]]+", " ", s).split())
 
 
-rows = []
-for f in sorted(glob.glob("data/arena/*.json")):
-    d = json.load(open(f))
-    if isinstance(d.get("rawHtml"), str):  # a saved Firecrawl result
-        d = json.loads(d["rawHtml"])
-    rows += [r["row"] if "row" in r else r for r in d.get("rows", [])]
+
+
+class FeedError(Exception):
+    pass
+
+
+def load_pages(folder):
+    """Reads the saved datasets-server pages and checks that every page of every query is there."""
+    queries = {}  # where clause -> {"total": n, "pages": {offset: rows}}
+    for f in sorted(glob.glob(folder + "/*.json")):
+        d = json.load(open(f))
+        url = (d.get("metadata") or {}).get("sourceURL") or d.get("source_url") or ""
+        if isinstance(d.get("rawHtml"), str):  # a saved Firecrawl result
+            d = json.loads(d["rawHtml"])
+        q = parse_qs(urlparse(url).query)
+        if not q.get("where") or not q.get("offset"):
+            raise FeedError(f + ": no source URL with where and offset; save the Firecrawl result as is")
+        if not isinstance(d.get("rows"), list) or not isinstance(d.get("num_rows_total"), int):
+            raise FeedError(f + ": not a datasets-server rows page")
+        e = queries.setdefault(q["where"][0], {"total": d["num_rows_total"], "pages": {}})
+        if e["total"] != d["num_rows_total"]:
+            raise FeedError(f + ": row total changed between pages; save all pages again")
+        e["pages"][int(q["offset"][0])] = [r["row"] if "row" in r else r for r in d["rows"]]
+    if len(queries) != 2:
+        raise FeedError("expected pages for 2 queries (rank <= 40 and rank > 40), found %d" % len(queries))
+    rows = []
+    for where, e in queries.items():
+        got = []
+        for off in sorted(e["pages"]):
+            if off != len(got):
+                raise FeedError("%s: page at offset %d is missing" % (where, len(got)))
+            got += e["pages"][off]
+        if len(got) != e["total"]:
+            raise FeedError("%s: got %d rows, expected %d" % (where, len(got), e["total"]))
+        rows += got
+    return rows
+
+
+try:
+    rows = load_pages("data/arena")
+except FeedError as e:
+    sys.exit("Stopped, app/arena.json unchanged: " + str(e))
 cat_ids = {c for c, _ in CATS}
 rows = [r for r in rows if r.get("category") in cat_ids]
-pub = max(r["leaderboard_publish_date"] for r in rows)
-rows = [r for r in rows if r["leaderboard_publish_date"] == pub]
+dates = {r["leaderboard_publish_date"] for r in rows}
+if len(dates) != 1:
+    sys.exit("Stopped, app/arena.json unchanged: the 8 categories have different publish dates " + str(sorted(dates)))
+pub = dates.pop()
+counts = {c: sum(1 for r in rows if r["category"] == c) for c in cat_ids}
+if len(set(counts.values())) != 1:
+    sys.exit("Stopped, app/arena.json unchanged: categories have different model counts " + str(counts))
 
 models = {}
 for r in sorted(rows, key=lambda r: (r["category"] != "overall", r["rank"])):
@@ -77,12 +119,17 @@ for m in ordered:
     m.setdefault("aa", None)
 
 full = [m for m in ordered if len(m["s"]) == len(CATS)]
-assert len(full) >= 50, ("too few models with all 8 scores", len(full))
+if len(full) != len(ordered) or len(full) < 50:
+    sys.exit("Stopped, app/arena.json unchanged: %d of %d models have all 8 scores (need all, and at least 50)" % (len(full), len(ordered)))
 out = {"updated": datetime.date.today().isoformat(), "published": pub,
        "source": "https://arena.ai/leaderboard/text-to-image",
        "data": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset (text_to_image, latest)",
        "cats": [{"id": c, "t": t} for c, t in CATS], "models": ordered}
-json.dump(out, open("app/arena.json", "w"), separators=(",", ":"))
+tmp = "app/arena.json.tmp"
+with open(tmp, "w") as fh:
+    json.dump(out, fh, separators=(",", ":"))
+json.load(open(tmp))  # must read back before it replaces the published file
+os.replace(tmp, "app/arena.json")
 matched = sum(1 for m in ordered if m["aa"])
 print(len(ordered), "models,", matched, "matched to Artificial Analysis names, published", pub)
 if "-v" in sys.argv:

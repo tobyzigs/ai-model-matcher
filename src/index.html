@@ -117,6 +117,7 @@ td.notes b{color:var(--ink);font-weight:600}
 .tier.t2{background:var(--accent-soft);color:var(--accent)}
 .tier.t4,.tier.t3{background:var(--bar-bg);color:var(--muted)}
 td.model .pv{display:none;font-size:11.5px;color:var(--muted)}
+.f[hidden]{display:none}
 .radarpick{display:flex;flex-wrap:wrap;gap:10px}
 .radarpick label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted);font-weight:500;flex:1 1 200px;min-width:0}
 .radarpick select{font:inherit;font-size:14px;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);width:100%}
@@ -238,7 +239,7 @@ td.model .pv{display:none;font-size:11.5px;color:var(--muted)}
       <div class="f"><label for="mincode">Minimum coding score</label><input id="mincode" type="number" min="0" max="100" step="1" placeholder="0 to 100"></div>
       <div class="f"><label for="mingpqa">Minimum GPQA score</label><input id="mingpqa" type="number" min="0" max="100" step="1" placeholder="0 to 100"></div>
       <div class="f"><label for="minrel">Minimum reliability</label><input id="minrel" type="number" min="0" max="100" step="1" placeholder="0 to 100"></div>
-      <div class="f"><label for="bestfor">Best for (image models)</label><select id="bestfor"><option value="">Overall quality</option></select></div>
+      <div class="f" id="bestforbox" hidden><label for="bestfor">Best for (image models)</label><select id="bestfor"><option value="">Overall quality</option></select></div>
       <div class="f"><label for="where">Where to buy</label><select id="where"><option value="">Anywhere</option><option value="OpenRouter">OpenRouter (one account)</option><option value="Direct from maker">Direct from the maker only</option></select></div>
       <div class="f check"><input id="scored" type="checkbox"><label for="scored">Only models with test scores</label></div>
       <div class="f check"><input id="textonly" type="checkbox"><label for="textonly">Hide image and audio models</label></div>
@@ -306,7 +307,7 @@ const COLS=[
 const PLANCOL={k:'plan',t:'Monthly plan',num:1,v:'psra',src:'Cheapest paid plan, subscription tools',s:'lower is better',cell:r=>'<td class="num">'+(r.sub?(r.plan!=null?'$'+r.plan.toFixed(2)+'/mo':NA):NA)+'</td>'};
 const NOTESCOL={k:'notes',t:'About this tool',v:'psra',src:'Subscription tools',s:'',cell:r=>'<td class="notes">'+(r.sub?'<b>'+esc(r.kind)+'</b> · free plan: '+(r.freePlan?'yes':'no')+' · developer API: '+(r.api?'yes':'no')+'<br>'+esc(r.note):'')+'</td>'};
 const FITCOL={k:'fit',t:'Project fit',num:1,v:'psra',cell:r=>{const P=proj();if(r.sub)return '<td class="num fit"><span class="tier t3">Subscription</span>'+(r.plan!=null?'$'+r.plan.toFixed(2)+'/mo':'')+'</td>';const tl=['','Top tier','Strong','Fair'][r._tier]||'';
-  const sc=P&&P.img?((bf()?(r._score!=null?'Arena '+r._score:NA):r.elo!=null?'Elo '+r.elo:NA)+(r.pImg!=null?' · $'+r.pImg.toFixed(3)+'/image':'')):(r._score==null?NA:r._score.toFixed(1));
+  const sc=P&&P.img?((bf()?(r._score!=null?'Arena '+esc(r._score):NA):r.elo!=null?'Elo '+r.elo:NA)+(r.pImg!=null?' · $'+r.pImg.toFixed(3)+'/image':'')):(r._score==null?NA:r._score.toFixed(1));
   return '<td class="num fit"><span class="tier t'+r._tier+'">'+tl+'</span>'+sc+'</td>'}};
 function proj(){return PROJECTS.find(p=>p.id===state.proj)}
 function bf(){const P=proj();return P&&P.img&&state.bestfor?state.bestfor:''}
@@ -426,18 +427,33 @@ function addImages(id){if(!id||!id.models)return;const byName={};for(const r of 
   for(const m of id.models){if(m.elo<850&&!/202[5-9]/.test(m.released))continue;const ex=byName[m.name];
     if(ex){ex.elo=m.elo;ex.pImg=m.p1k!=null?m.p1k/1000:null;continue}
     rows.push({prov:m.maker,model:m.name,id:'Released '+m.released,isImg:true,elo:m.elo,pImg:m.p1k!=null?m.p1k/1000:null,open:m.open,where:'Image API',blend:null,media:true})}}
-// Arena category scores: the feed is optional, so a missing or bad file only hides the radar and the Best for choices.
-function addArena(ad){try{if(!ad||!Array.isArray(ad.models)||!Array.isArray(ad.cats))return;
+// Arena category scores: the feed is optional. cleanArena keeps only well-formed entries (finite numeric scores
+// for known categories), so a missing or bad file only hides the radar and the Best for choices.
+function cleanArena(ad){
+  if(!ad||typeof ad!=='object'||!Array.isArray(ad.cats)||!Array.isArray(ad.models))return null;
+  const ID=/^[a-z0-9_]{1,40}$/;
+  const cats=ad.cats.filter(c=>c&&typeof c.id==='string'&&ID.test(c.id)&&typeof c.t==='string'&&c.t.trim()!=='').slice(0,12);
+  if(!cats.some(c=>c.id==='overall'))return null;
+  const ids=new Set(cats.map(c=>c.id)),models=[];
+  for(const m of ad.models){
+    if(!m||typeof m!=='object'||typeof m.n!=='string'||m.n.trim()===''||!m.s||typeof m.s!=='object')continue;
+    const s={};for(const k of Object.keys(m.s)){const v=m.s[k];if(ids.has(k)&&typeof v==='number'&&Number.isFinite(v)&&v>0&&v<5000)s[k]=Math.round(v)}
+    if(s.overall==null)continue;
+    models.push({n:m.n,aa:typeof m.aa==='string'?m.aa:null,org:typeof m.org==='string'&&m.org.trim()!==''?m.org:'Unknown',open:m.open===true,s})}
+  if(!models.length)return null;
+  return {cats,models,published:typeof ad.published==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(ad.published)?ad.published:''}}
+function addArena(ad){try{const A=cleanArena(ad);if(!A)return;
   const byName={};for(const r of rows)if(r.isImg)byName[r.model]=r;
   const provs=new Set([...$('prov').options].map(o=>o.value));
-  for(const m of ad.models){if(!m||typeof m.n!=='string'||!m.s||typeof m.s!=='object')continue;
-    const ex=m.aa&&byName[m.aa];
-    if(ex){ex.ar=m.s;ex.arName=m.n;continue}
-    rows.push({prov:m.org,model:m.n,id:'Arena scores only · no price listed',isImg:true,elo:null,pImg:null,open:!!m.open,where:'Image API',blend:null,media:true,ar:m.s,arName:m.n});
+  for(const m of A.models){const ex=m.aa&&byName[m.aa];
+    if(ex){ex.ar=m.s;ex.arName=m.n;if(m.n!==ex.model)ex.id+=' · Arena tested it as '+m.n;continue}
+    rows.push({prov:m.org,model:m.n,id:'Arena scores only · price not listed',isImg:true,arOnly:true,elo:null,pImg:null,open:m.open,where:'Image API',blend:null,media:true,ar:m.s,arName:m.n});
     if(!provs.has(m.org)){provs.add(m.org);$('prov').insertAdjacentHTML('beforeend','<option>'+esc(m.org)+'</option>')}}
-  ARENA=ad;
-  $('bestfor').insertAdjacentHTML('beforeend',ad.cats.filter(c=>c.id!=='overall').map(c=>'<option value="'+esc(c.id)+'">'+esc(c.t)+'</option>').join(''));
+  ARENA=A;
+  $('bestfor').insertAdjacentHTML('beforeend',A.cats.filter(c=>c.id!=='overall').map(c=>'<option value="'+esc(c.id)+'">'+esc(c.t)+'</option>').join(''));
 }catch(e){ARENA=null}}
+// A saved Best for choice only counts when the loaded feed has that category; otherwise rank by overall quality.
+function fixBestFor(){const ok=!!ARENA&&ARENA.cats.some(c=>c.id===state.bestfor&&c.id!=='overall');if(!ok)state.bestfor='';$('bestforbox').hidden=!ARENA}
 function renderRadar(){const P=proj();const box=$('radarpanel');
   if(!ARENA||!P||!P.img){box.hidden=true;return}
   const pool=rows.filter(r=>r.ar&&r.ar.overall!=null).sort((a,b)=>b.ar.overall-a.ar.overall);
@@ -466,7 +482,7 @@ function renderRadar(){const P=proj();const box=$('radarpanel');
   if(!shown.length)svg+='<text x="'+cx+'" y="'+cy+'" text-anchor="middle">Pick a model above</text>';
   $('radar').innerHTML=svg;
   $('radartable').innerHTML=shown.length?'<table><thead><tr><th>Category</th>'+shown.map(({r,i})=>'<th><span class="sw c'+(i+1)+'" style="background:var(--c)"></span><span class="full">'+esc(r.model)+'</span><span class="short">Model '+(i+1)+'</span></th>').join('')+'</tr></thead><tbody>'+cats.map(c=>{const vs=shown.map(({r})=>r.ar[c.id]);const mx=Math.max(...vs.filter(v=>v!=null));
-    return '<tr><td>'+esc(c.t)+'</td>'+vs.map(v=>'<td'+(shown.length>1&&v===mx?' class="win"':'')+'>'+(v==null?'–':v.toLocaleString())+'</td>').join('')+'</tr>'}).join('')+'</tbody></table><p class="goalnote">Bold orange marks the highest score in each row. Arena data from '+esc(ARENA.published||'')+'.</p>':''}
+    return '<tr><td>'+esc(c.t)+'</td>'+vs.map(v=>'<td'+(shown.length>1&&v===mx?' class="win"':'')+'>'+(v==null?'–':v.toLocaleString())+'</td>').join('')+'</tr>'}).join('')+'</tbody></table><p class="goalnote">Bold orange marks the highest score in each row.'+shown.filter(({r})=>r.arName&&r.arName!==r.model).map(({r})=>' Arena tested '+esc(r.model)+' as '+esc(r.arName)+', so its price may be for a different setting.').join('')+(ARENA.published?' Arena data from '+esc(ARENA.published)+'.':'')+'</p>':''}
 function renderNotable(){if(!NOTE)return;$('notetitle').textContent='New and notable money savers · '+(NOTE.week||'');
   $('notegrid').innerHTML=(NOTE.picks||[]).map(t=>'<div class="help"><a class="hn" href="'+esc(t.url)+'" target="_blank" rel="noopener">'+esc(t.name)+'</a><span class="hu">Used for: '+esc(t.use)+'</span><span class="hi">Replaces '+esc(t.replaces)+(t.paid?' ('+esc(t.paid)+')':'')+'</span><span class="hd">'+esc(t.what)+'</span><span class="hc">Free · '+esc(t.license)+' · '+esc(t.stars)+'</span><span class="hf">Found on: '+(t.found_url?'<a href="'+esc(t.found_url)+'" target="_blank" rel="noopener">'+esc(t.found_on||'source')+'</a>':esc(t.found_on||''))+'</span><span class="tagrow"><span class="hs">'+esc(t.setup)+'</span>'+(t.early?'<span class="hs early">Early stage</span>':'')+'</span></div>').join('')}
 // Trending on GitHub: the feed is optional, so a bad file only hides this section and never stops the rest of the page.
@@ -491,9 +507,9 @@ function render(){renderHelpers();renderNotable();renderTrending();
   const p1=list[0],p2=best(pool.filter(r=>r.blend>0),r=>r.blend,true),p3=state.sort[0]==='rel'?null:best(pool,r=>r.code),p4=best(list,r=>r.ctx),p5=state.sort[0]==='rel'?best(pool,r=>r.rel):null;
   const card=(cls,k,r,extra)=>r?'<div class="pick'+cls+'"><span class="k">'+k+'</span><span class="n">'+esc(r.model)+'</span><span class="d">'+esc(r.prov)+' · '+extra(r)+'</span></div>':'';
   const P=proj();
-  if(P&&list.length){const pr=r=>P.img?(r.pImg!=null?'$'+r.pImg.toFixed(3)+' per image':r.isImg?'no API (download or app only)':r.pimg!=null?fmt$(r.pimg)+' per 1M image tokens':'price not listed'):typ(r);
+  if(P&&list.length){const pr=r=>P.img?(r.pImg!=null?'$'+r.pImg.toFixed(3)+' per image':r.arOnly?'price not listed':r.isImg?'no API (download or app only)':r.pimg!=null?fmt$(r.pimg)+' per 1M image tokens':'price not listed'):typ(r);
     const hi=best(list,r=>r._score),cheap=best(list.filter(r=>r._tier<=2&&(r._price||0)>0),r=>r._price,true);
-    const line=r=>[['','Top tier','Strong','Fair','Subscription'][r._tier],r._score!=null?(P.img?(bf()?'Arena '+catName(bf())+' '+r._score:'Elo '+r._score):'score '+r._score.toFixed(1)):'',pr(r)].filter(Boolean).join(' · ');
+    const line=r=>esc([['','Top tier','Strong','Fair','Subscription'][r._tier],r._score!=null?(P.img?(bf()?'Arena '+catName(bf())+' '+r._score:'Elo '+r._score):'score '+r._score.toFixed(1)):'',pr(r)].filter(Boolean).join(' · '));
     $('picks').innerHTML=[card(' top','Best pick for '+(bf()?catName(bf()).toLowerCase()+' images':P.t.toLowerCase()),list[0],line),
       card('','Highest score for this project',hi,line),
       card('','Cheapest paid model that does it well',cheap,line)].join('');
@@ -518,14 +534,15 @@ function syncInputs(){
   $('bestfor').value=state.bestfor;
   $('goals').innerHTML=PROJECTS.map(p=>'<button class="goal" type="button" data-p="'+p.id+'" aria-pressed="'+(p.id===state.proj)+'">'+p.t+'</button>').join('')+GOALS.map(g=>'<button class="goal" type="button" data-g="'+g.id+'" aria-pressed="'+(!state.proj&&g.id===goal)+'">'+g.t+'</button>').join('');
   const P=proj(),g=GOALS.find(g=>g.id===goal);
-  $('goalnote').textContent=P?(bf()?'Ranked by the Arena '+catName(bf())+' score, from blind votes on that kind of image, then cheapest per image within each tier. Top tier = within 60 points of the best; Strong = within 120.':P.note+(P.img?' Top tier = within 60 points of the best; Strong = within 120. Use Best for in the filters to rank by one kind of image, such as photorealistic or text in images.':' Top tier = within 10% of the best score here; Strong = within 25%.')):g?g.note:'Custom filters. Pick a button above to start over.';
+  $('goalnote').textContent=P?(bf()?'Ranked by the Arena '+catName(bf())+' score, from blind votes on that kind of image, then cheapest per image within each tier. Top tier = within 60 points of the best; Strong = within 120.':P.note+(P.img?' Top tier = within 60 points of the best; Strong = within 120.'+(ARENA?' Use Best for in the filters to rank by one kind of image, such as photorealistic or text in images.':''):' Top tier = within 10% of the best score here; Strong = within 25%.')):g?g.note:'Custom filters. Pick a button above to start over.';
 }
 function setGoal(id){goal=id;const keep=state.textonly,ks=state.subs,kb=state.bestfor;state=fresh();state.textonly=keep;state.subs=ks;state.bestfor=kb;GOALS.find(g=>g.id===id).apply(state);syncInputs();render()}
 
 function setProj(id){const keep=state.textonly,view=state.view,ks=state.subs,kb=state.bestfor;state=fresh();state.textonly=keep;state.view=view;state.subs=ks;state.bestfor=kb;state.proj=id;state.sort=['fit','asc'];goal='';syncInputs();render()}
-$('goals').addEventListener('click',e=>{const p=e.target.closest('[data-p]');if(p){setProj(p.dataset.p);return}const b=e.target.closest('[data-g]');if(b)setGoal(b.dataset.g)});
+function refocus(el){if(el&&typeof el.focus==='function')el.focus()}
+$('goals').addEventListener('click',e=>{const p=e.target.closest('[data-p]');if(p){const id=p.dataset.p;setProj(id);refocus([...$('goals').querySelectorAll('[data-p]')].find(x=>x.dataset.p===id));return}const b=e.target.closest('[data-g]');if(b){const id=b.dataset.g;setGoal(id);refocus([...$('goals').querySelectorAll('[data-g]')].find(x=>x.dataset.g===id))}});
 $('bestfor').addEventListener('change',()=>{const v=$('bestfor').value;const P=proj();if(v&&!(P&&P.img)){state.bestfor=v;setProj('image');return}state.bestfor=v;state.radar=[];if(P)state.sort=['fit','asc'];goal='';syncInputs();render()});
-$('radarpick').addEventListener('change',e=>{const sel=[...$('radarpick').querySelectorAll('select')].map(x=>x.value);state.radar=sel;render()});
+$('radarpick').addEventListener('change',e=>{const all=[...$('radarpick').querySelectorAll('select')],i=all.indexOf(e.target);state.radar=all.map(x=>x.value);render();refocus($('radarpick').querySelectorAll('select')[i])});
 $('head').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;
   const c=COLS.find(c=>c.k===k);const def=(['pin','pout','pcache','blend','prov','model','where','hrate'].includes(k))?'asc':'desc';
   state.sort=k==='fit'?['fit','asc']:state.sort[0]===k?[k,state.sort[1]==='asc'?'desc':'asc']:[k,def];goal='';syncInputs();render()});
@@ -541,7 +558,7 @@ $('reset').addEventListener('click',()=>{state=fresh();goal='all';syncInputs();r
 load();
 Promise.all([fetch('models.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}),fetch('subs.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null),fetch('tools.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null),fetch('notable.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null),fetch('images.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null),fetch('trending.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null),fetch('arena.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null)]).then(([d,sd,td,nd,id,gd,ad])=>{
   HELP=td;NOTE=nd;TREND=gd;
-  prep(d,sd);addImages(id);addArena(ad);if(goal&&GOALS.find(g=>g.id===goal)){const keep=state.textonly;state=fresh();state.textonly=keep;GOALS.find(g=>g.id===goal).apply(state)}
+  prep(d,sd);addImages(id);addArena(ad);fixBestFor();if(goal&&GOALS.find(g=>g.id===goal)){const keep=state.textonly;state=fresh();state.textonly=keep;GOALS.find(g=>g.id===goal).apply(state)}
   syncInputs();render();
 }).catch(err=>{$('body').innerHTML='<tr><td class="empty" colspan="12">The model list did not load ('+esc(err.message)+'). Reload the page to try again.</td></tr>';$('stamp').textContent='Data not loaded'});
 })();

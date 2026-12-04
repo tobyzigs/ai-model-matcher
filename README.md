@@ -30,6 +30,8 @@ The weekly task's step for it (its prompt holds the same text):
 
 > Arena category scores (app/arena.json): delete the old files in data/arena/. Then save these 8 pages from Arena's public Hugging Face data with Firecrawl scrape (formats ["rawHtml"], maxAge 0), one file each, as data/arena/p1.json to p8.json: `https://datasets-server.huggingface.co/filter?dataset=lmarena-ai/leaderboard-dataset&config=text_to_image&split=latest&where=%22rank%22%3C%3D40&offset=O&length=100` with O = 0, 100, 200, 300, and the same URL with `%3E40` in place of `%3C%3D40` and O = 0, 100, 200, 300 (8 pages in all, p1 to p8; a page with no rows is fine). Run `python3 -I scripts/build_arena.py -v` after `scripts/build_images.py`. If it stops with an error, keep last week's app/arena.json and say so in the final message. Lines starting with "--" are Arena models with no match in app/images.json; they still show on the page with Arena scores only. If one is clearly the same model as an Artificial Analysis name, add it to ALIAS in the script.
 
+Safety checks: the builder stops and leaves the published `app/arena.json` unchanged if any page of either query is missing or short, the row totals change between pages, the 8 categories have different publish dates or model counts, any model lacks one of the 8 scores, or there are fewer than 50 models. It writes a temporary file and replaces `app/arena.json` only after the new file reads back. Each saved page must be the Firecrawl result as is, because the builder reads the page's address from it.
+
 How names match: the script first compares names exactly, then without the setting in brackets (such as "(Medium)" or "(max)"), and ALIAS covers names the two sites spell differently. Each Artificial Analysis model takes at most one Arena model, the higher-rated one.
 
 ## Trending on GitHub this week
@@ -40,4 +42,4 @@ The weekly task's step for `app/trending.json` (its prompt holds the same text):
 
 Scope: the 10 biggest weekly gains among the repos on GitHub's weekly Trending page (GitHub picks that set of about 25), not every repo on GitHub. The page shows the list in that order, and drops any entry that fails its own checks, so a bad file never stops the rest of the page.
 
-Checks: `python3 -I -m unittest discover -s tests` (the file checker) and `node --test tests/*.test.mjs` (the page code with bad feeds).
+Checks: `python3 -I -m unittest discover -s tests` (the file checker and the Arena builder), `node --test tests/*.test.mjs` (the page code with bad feeds), and `python3 tests/browser_checks.py` (keyboard focus, a missing or bad `arena.json`, at phone and desktop widths; needs Playwright with Chromium).
