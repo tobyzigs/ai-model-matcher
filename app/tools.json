@@ -1,5 +1,5 @@
 {
-"updated": "2026-11-30",
+"updated": "2026-12-07",
 "tools": {
 "OpenRouter": {
 "does": "One account and one bill for hundreds of AI models, including most models in this list.",
@@ -149,7 +149,7 @@
 "does": "Connects apps and AI into automations that run on their own.",
 "cost": "Free software; you pay only for a server",
 "setup": "Technical",
-"instead": "Instead of Zapier ($19.99/mo and up)",
+"instead": "Instead of Zapier ($29.99/mo, or $19.99/mo billed yearly)",
 "url": "https://n8n.io/pricing/",
 "use": "Automating tasks between apps"
 },
@@ -291,7 +291,7 @@
 },
 "Mailchimp": {
 "does": "All-in-one email marketing; easiest to start, costs more as your list grows.",
-"cost": "Essentials from $13/mo",
+"cost": "Essentials from $13/mo for the first 12 months",
 "setup": "Easy",
 "instead": null,
 "url": "https://mailchimp.com/pricing/marketing/",

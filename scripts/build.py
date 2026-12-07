@@ -27,7 +27,7 @@ def params(*texts):
     act=float(a.group(1)) if a else None
     if tot<0.1 or tot>3000: return None,None
     return tot,act
-ALIAS={'anthropic/claude-haiku-4.5':'claude-4-5-haiku','anthropic/claude-sonnet-4.5':'claude-4-5-sonnet','anthropic/claude-opus-4.1':'claude-4-1-opus','anthropic/claude-sonnet-4':'claude-4-sonnet','anthropic/claude-opus-4':'claude-4-opus','z-ai/glm-4.5':'glm-4.5','deepseek/deepseek-chat-v3.1':'deepseek-v3-1','deepseek/deepseek-v3.2-exp':'deepseek-v3-2-0925','deepseek/deepseek-chat':'deepseek-v3','deepseek/deepseek-chat-v3-0324':'deepseek-v3-0324','google/gemini-3.1-flash-lite':'gemini-3-1-flash-lite-preview','minimax/minimax-m1':'minimax-m1-80k','x-ai/grok-build-0.1':'grok-build-0-1-06-16','tencent/hy4':'tencent-hy4','reflection/beam-1.0-501b-a23b':'reflection-beam'}
+ALIAS={'amazon/ergo-1.0':'amazon-ergo','tencent/hy4-flash':'tencent-hy4-flash','anthropic/claude-haiku-4.5':'claude-4-5-haiku','anthropic/claude-sonnet-4.5':'claude-4-5-sonnet','anthropic/claude-opus-4.1':'claude-4-1-opus','anthropic/claude-sonnet-4':'claude-4-sonnet','anthropic/claude-opus-4':'claude-4-opus','z-ai/glm-4.5':'glm-4.5','deepseek/deepseek-chat-v3.1':'deepseek-v3-1','deepseek/deepseek-v3.2-exp':'deepseek-v3-2-0925','deepseek/deepseek-chat':'deepseek-v3','deepseek/deepseek-chat-v3-0324':'deepseek-v3-0324','google/gemini-3.1-flash-lite':'gemini-3-1-flash-lite-preview','minimax/minimax-m1':'minimax-m1-80k','x-ai/grok-build-0.1':'grok-build-0-1-06-16','tencent/hy4':'tencent-hy4','reflection/beam-1.0-501b-a23b':'reflection-beam'}
 def find_aa(mid):
     k=mid.split(':')[0]
     if k in ALIAS and ALIAS[k] in aa_by: return aa_by[ALIAS[k]]
