@@ -1,5 +1,5 @@
 {
-"updated": "2026-12-07",
+"updated": "2026-12-14",
 "tools": {
 "OpenRouter": {
 "does": "One account and one bill for hundreds of AI models, including most models in this list.",
@@ -51,7 +51,7 @@
 },
 "Figma": {
 "does": "Design screens, mockups, and layouts that AI can turn into code.",
-"cost": "Free plan; Professional $15/mo",
+"cost": "Free plan; Professional from $16/mo",
 "setup": "Easy",
 "instead": null,
 "url": "https://www.figma.com/pricing/",
@@ -115,7 +115,7 @@
 },
 "Amazon SES": {
 "does": "Sends marketing and order emails at very low cost.",
-"cost": "$0.10 per 1,000 emails",
+"cost": "$0.10 per 1,000 emails (pay per use; new accounts start at $0.16)",
 "setup": "Technical",
 "instead": "Instead of Mailchimp (from $13/mo)",
 "url": "https://aws.amazon.com/ses/pricing/",
@@ -155,7 +155,7 @@
 },
 "Make.com": {
 "does": "Visual automation builder; easier than n8n, cheaper than Zapier.",
-"cost": "Free 1,000 credits/mo; Core from $12/mo",
+"cost": "Free 1,000 credits/mo; Core from $11/mo billed yearly",
 "setup": "Some setup",
 "instead": "Instead of Zapier",
 "url": "https://www.make.com/en/pricing",
@@ -291,7 +291,7 @@
 },
 "Mailchimp": {
 "does": "All-in-one email marketing; easiest to start, costs more as your list grows.",
-"cost": "Essentials from $13/mo for the first 12 months",
+"cost": "Essentials from $13/mo",
 "setup": "Easy",
 "instead": null,
 "url": "https://mailchimp.com/pricing/marketing/",

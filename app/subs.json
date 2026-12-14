@@ -1,5 +1,5 @@
 {
-"updated": "2026-12-07",
+"updated": "2026-12-14",
 "tools": [
 {
 "tool": "Midjourney",
@@ -46,7 +46,7 @@
 "free": true,
 "api": true,
 "url": "https://leonardo.ai/pricing/",
-"note": "Leonardo says it is moving from subscription plans to pay-as-you-go.",
+"note": "Image and video models with a free plan. Pay-as-you-go API sold separately.",
 "best": "both"
 },
 {
@@ -58,7 +58,7 @@
 "free": true,
 "api": true,
 "url": "https://www.krea.ai/pricing",
-"note": "Real-time generation and many models in one place. $5 a month if billed yearly.",
+"note": "Real-time generation and many models in one place. $5.25 a month if billed yearly.",
 "best": "art"
 },
 {
@@ -66,7 +66,7 @@
 "maker": "Canva",
 "kind": "Image + video",
 "latest": null,
-"price": 12.99,
+"price": 18,
 "free": true,
 "api": false,
 "url": "https://www.canva.com/pricing/",
@@ -115,7 +115,7 @@
 "free": true,
 "api": true,
 "url": "https://kling.ai/membership/membership-plan",
-"note": "Realistic motion with sound. Free output isn't for commercial use. Price from a third-party check.",
+"note": "Realistic motion with sound. Free output isn't for commercial use.",
 "best": "art"
 },
 {
@@ -157,7 +157,7 @@
 "maker": "Higgsfield AI",
 "kind": "Image + video",
 "latest": "Soul 2.0",
-"price": 15,
+"price": 19,
 "free": true,
 "api": true,
 "url": "https://higgsfield.ai/pricing",
