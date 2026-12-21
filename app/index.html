@@ -132,6 +132,7 @@ td.notes b{color:var(--ink);font-weight:600}
 .tier.t2{background:var(--accent-soft);color:var(--accent)}
 .tier.t5,.tier.t4,.tier.t3{background:var(--bar-bg);color:var(--muted)}
 td.model .pv{display:none;font-size:11.5px;color:var(--muted)}
+td.model .rd{font-size:11.5px;color:var(--muted)}
 .f[hidden]{display:none}
 .radarpick{display:flex;flex-wrap:wrap;gap:10px}
 .radarpick label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted);font-weight:500;flex:1 1 200px;min-width:0}
@@ -210,6 +211,7 @@ td.model .pv{display:none;font-size:11.5px;color:var(--muted)}
     <dl>
       <div><dt>Parameters</dt><dd>The size of the model's learned "brain," in billions (B) or trillions (T) of settings it picked up in training. Bigger usually knows more but costs more and runs slower. "Active" means how much of it works on each word; models built this way run cheaper for their size. OpenAI, Anthropic, Google, and xAI don't publish sizes, so those show Small, Medium, or Large.</dd></div>
       <div><dt>Context</dt><dd>How much the model can read and keep in mind at once: your instructions, files, and the conversation so far. 1M (1 million) tokens is about 750,000 words, or a few long books. Size isn't the same as using it well; see "Long-context accuracy."</dd></div>
+      <div><dt>Released</dt><dd>The date the model went on sale through OpenRouter, usually its launch day. Models sold only by their maker show no date.</dd></div>
       <div><dt>Token</dt><dd>The unit models read and write in, about ¾ of a word. All prices here are per 1 million tokens.</dd></div>
     </dl>
     <h3>Cost</h3>
@@ -229,7 +231,8 @@ td.model .pv{display:none;font-size:11.5px;color:var(--muted)}
     </dl>
     <h3>Scores (0 to 100, higher is better)</h3>
     <dl>
-      <div><dt>Coding</dt><dd>Average of two older tests: Terminal-Bench, where the model works on its own in a computer terminal to finish real coding jobs, and SciCode, which asks it to write code for science problems. Artificial Analysis stopped publishing these in November 2026, so new models show a dash; the Coding project ranks by Smarts instead.</dd></div>
+      <div><dt>Coding</dt><dd>Artificial Analysis's FrontierCode test (version 2.0): 132 real changes to open-source projects, graded on whether the project's maintainer would accept the change. Run at each model's highest effort setting. Only about 30 top models are listed, so most models show a dash. Updated weekly.</dd></div>
+      <div><dt>Older coding</dt><dd>Average of two older tests: Terminal-Bench, where the model works on its own in a computer terminal to finish real coding jobs, and SciCode, which asks it to write code for science problems. Artificial Analysis stopped publishing these in November 2026, so new models show a dash. The Coding project uses it only for models with no newer score.</dd></div>
       <div><dt>GPQA</dt><dd>A graduate-level science quiz in biology, physics, and chemistry, written so answers can't be looked up. PhD experts score about 65.</dd></div>
       <div><dt>Smarts</dt><dd>The Artificial Analysis Intelligence Index, version 5.1: one score from nine hard tests of agent work, coding, science, and general knowledge. Scores are at each model's highest effort setting (Max), which is also its most expensive. Version 5 uses a new scale, so scores run lower than in older versions. Models it hasn't tested yet show a dash.</dd></div>
     </dl>
@@ -254,7 +257,7 @@ td.model .pv{display:none;font-size:11.5px;color:var(--muted)}
         <option value="0">Any size</option><option value="32000">32K+ tokens</option><option value="128000">128K+ tokens</option><option value="200000">200K+ tokens</option><option value="400000">400K+ tokens</option><option value="1000000">1M+ tokens</option><option value="2000000">2M+ tokens</option></select></div>
       <div class="f"><label for="maxin">Max input price ($ per 1M)</label><input id="maxin" type="number" min="0" step="0.05" placeholder="No limit"></div>
       <div class="f"><label for="maxout">Max output price ($ per 1M)</label><input id="maxout" type="number" min="0" step="0.1" placeholder="No limit"></div>
-      <div class="f"><label for="mincode">Minimum coding score</label><input id="mincode" type="number" min="0" max="100" step="1" placeholder="0 to 100"></div>
+      <div class="f"><label for="mincode">Minimum older coding score</label><input id="mincode" type="number" min="0" max="100" step="1" placeholder="0 to 100"></div>
       <div class="f"><label for="mingpqa">Minimum GPQA score</label><input id="mingpqa" type="number" min="0" max="100" step="1" placeholder="0 to 100"></div>
       <div class="f"><label for="minrel">Minimum reliability</label><input id="minrel" type="number" min="0" max="100" step="1" placeholder="0 to 100"></div>
       <div class="f" id="bestforbox" hidden><label for="bestfor">Best for (image models)</label><select id="bestfor"><option value="">Overall quality</option></select></div>
@@ -304,7 +307,7 @@ td.model .pv{display:none;font-size:11.5px;color:var(--muted)}
 const NA='<span class="na">&ndash;</span>';
 const COLS=[
   {k:'prov',t:'Provider',v:'psra',cls:'provcol',cell:r=>'<td class="prov provcol">'+esc(r.prov)+'</td>'},
-  {k:'model',t:'Model',v:'psra',sticky:1,cell:(r,i)=>'<td class="model sticky"><div class="mn">'+esc(r.model)+'</div><div class="pv">'+esc(r.prov)+'</div><div class="id">'+esc(r.id)+'</div>'+(i===0?'<span class="tag best">Top match</span>':'')+(r.free||r.blend===0?'<span class="tag free">Free</span>':'')+(r.sub?'<span class="tag direct">Subscription</span>':'')+(r.open?'<span class="tag free">Free to download</span>':'')+'</td>'},
+  {k:'model',t:'Model',v:'psra',sticky:1,cell:(r,i)=>'<td class="model sticky"><div class="mn">'+esc(r.model)+'</div>'+(r.created?'<div class="rd">Released '+fmtDate(r.created)+'</div>':'')+'<div class="pv">'+esc(r.prov)+'</div><div class="id">'+esc(r.id)+'</div>'+(i===0?'<span class="tag best">Top match</span>':'')+(r.free||r.blend===0?'<span class="tag free">Free</span>':'')+(r.sub?'<span class="tag direct">Subscription</span>':'')+(r.open?'<span class="tag free">Free to download</span>':'')+'</td>'},
   {k:'pb',t:'Parameters',src:'Published size',s:'billions · bigger knows more, costs more',num:1,v:'psra',cell:r=>'<td class="num params">'+(r.pb?fmtB(r.pb)+(r.pa?'<small>'+fmtB(r.pa)+' active</small>':''):(r.size?'<span class="na">'+r.size[0].toUpperCase()+r.size.slice(1)+'</span><small>not published</small>':NA))+'</td>'},
   {k:'ctx',t:'Context',src:'Max tokens it reads at once',s:'higher is better',num:1,v:'psra',cell:r=>'<td class="num">'+fmtCtx(r.ctx)+'</td>'},
   {k:'pin',t:'Input',src:'$ per 1M tokens sent',s:'lower is better',num:1,v:'pa',cell:r=>'<td class="num">'+fmt$(r.pin)+'</td>'},
@@ -318,7 +321,8 @@ const COLS=[
   {k:'lcr',t:'Long-context accuracy',src:'AA-LCR',s:'0 to 100 · higher is better',d:'How well it finds and reasons over facts buried in long documents.',num:1,v:'ra',cell:r=>'<td class="num">'+meter(r.lcr,100)+'</td>'},
   {k:'tool',t:'Tool use',src:'τ²-Bench',s:'0 to 100 · higher is better',num:1,v:'ra',cell:r=>'<td class="num">'+meter(r.tool,100)+'</td>'},
   {k:'instr',t:'Follows rules',src:'IFBench',s:'0 to 100 · higher is better',num:1,v:'ra',cell:r=>'<td class="num">'+meter(r.instr,100)+'</td>'},
-  {k:'code',t:'Coding',src:'Terminal-Bench + SciCode avg',s:'0 to 100 · higher is better',num:1,v:'sra',cell:r=>'<td class="num">'+meter(r.code,80)+'</td>'},
+  {k:'fc',t:'Coding',src:'FrontierCode-AA 2.0',s:'0 to 100 · higher is better',num:1,v:'sra',d:'Real changes to open-source projects, graded on whether the maintainer would accept them. Top models only.',cell:r=>'<td class="num">'+meter(r.fc,60)+'</td>'},
+  {k:'code',t:'Older coding',src:'Terminal-Bench + SciCode avg',s:'0 to 100 · higher is better',num:1,v:'sra',cell:r=>'<td class="num">'+meter(r.code,80)+'</td>'},
   {k:'gpqa',t:'GPQA',src:'GPQA Diamond',s:'0 to 100 · higher is better',num:1,v:'sa',cell:r=>'<td class="num">'+meter(r.gpqa,100)+'</td>'},
   {k:'ii',t:'Smarts',src:'AA Intelligence Index',s:'0 to 100 · higher is better',num:1,v:'sa',cell:r=>'<td class="num">'+meter(r.ii,60)+'</td>'},
   {k:'codeval',t:'Coding per $',src:'Coding ÷ Typical cost',s:'higher is better',num:1,v:'psa',cell:r=>'<td class="num">'+(r.codeval==null?NA:isFinite(r.codeval)?Math.round(r.codeval).toLocaleString():'free')+'</td>'},
@@ -327,9 +331,13 @@ const COLS=[
 const PLANCOL={k:'plan',t:'Monthly plan',num:1,v:'psra',src:'Cheapest paid plan, subscription tools',s:'lower is better',cell:r=>'<td class="num">'+(r.sub?(r.plan!=null?'$'+r.plan.toFixed(2)+'/mo':NA):NA)+'</td>'};
 const NOTESCOL={k:'notes',t:'About this tool',v:'psra',src:'Subscription tools',s:'',cell:r=>'<td class="notes">'+(r.sub?'<b>'+esc(r.kind)+'</b> · free plan: '+(r.freePlan?'yes':'no')+' · developer API: '+(r.api?'yes':'no')+'<br>'+esc(r.note):'')+'</td>'};
 const FITCOL={k:'fit',t:'Project fit',num:1,v:'psra',cell:r=>{const P=proj();if(r.sub)return '<td class="num fit"><span class="tier t3">Subscription</span>'+(r.plan!=null?'$'+r.plan.toFixed(2)+'/mo':'')+'</td>';const tl=['','Top tier','Strong','Fair','','Older score'][r._tier]||'';
-  const sc=P&&P.img?((bf()?(r._score!=null?'Arena '+esc(r._score):NA):r.elo!=null?'Elo '+r.elo:NA)+(r.pImg!=null?' · $'+r.pImg.toFixed(3)+'/image':'')):(r._score!=null?(P&&P.alt?'Smarts ':'')+r._score.toFixed(1):P&&P.alt&&P.alt(r)!=null?'Coding '+P.alt(r).toFixed(1):NA);
+  const sc=P&&P.img?((bf()?(r._score!=null?'Arena '+esc(r._score):NA):r.elo!=null?'Elo '+r.elo:NA)+(r.pImg!=null?' · $'+r.pImg.toFixed(3)+'/image':'')):(P&&P.fc?(qv(P,r)||NA):(r._score==null?NA:r._score.toFixed(1)));
   return '<td class="num fit"><span class="tier t'+r._tier+'">'+tl+'</span>'+sc+'</td>'}};
 function proj(){return PROJECTS.find(p=>p.id===state.proj)}
+// Quality-ranked projects (Coding) use up to three scores in order; this returns [which one, value, label] or null.
+// Coding: shows FrontierCode and Smarts when present, else the older coding score. Returns text, or '' when there is no score.
+function qv(P,r){const f=P.fc&&P.fc(r),i=P.score(r),o=P.alt&&P.alt(r);return [f!=null?'FrontierCode '+f.toFixed(1):'',i!=null?'Smarts '+i.toFixed(1):'',f==null&&i==null&&o!=null?'Older coding '+o.toFixed(1):''].filter(Boolean).join(' · ')}
+function fmtDate(t){return new Date(t*1000).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}
 function bf(){const P=proj();return P&&P.img&&state.bestfor?state.bestfor:''}
 function catName(id){const c=ARENA&&ARENA.cats.find(c=>c.id===id);return c?c.t:id}
 const VIEWS=[{id:'p',t:'Cost'},{id:'s',t:'Scores'},{id:'r',t:'Reliability'},{id:'a',t:'Everything'}];
@@ -344,7 +352,7 @@ const avg=(a,min)=>{const v=a.filter(x=>x!=null);return v.length>=min?v.reduce((
 const has=(r,k,m)=>(r[k]||[]).includes(m);
 // Each project: score = what it is good at for this job; ranking = top tier first, then cheapest.
 const PROJECTS=[
-  {id:'webcode',t:'Coding',quality:true,src:'Smarts (AA Intelligence Index), then older coding score',note:'Ranked by quality, not price: the smartest models come first, because smarts (which includes hard coding tests) best predicts good code. If you pay by subscription, price doesn\'t matter; if you pay per token, compare the Typical cost column or the cheapest-pick card. Models without a current smarts score come after, ranked by their last published coding score. Use for websites, plugins, scripts, automations, and fixing bugs.',score:r=>r.ii,alt:r=>r.code},
+  {id:'webcode',t:'Coding',quality:true,src:'Smarts tier, then FrontierCode-AA 2.0 within it',note:'Ranked by quality, not price. Tiers come from Smarts; within each tier, models tested on FrontierCode (real changes to open-source projects, graded on whether the maintainer would accept them) come first, best score first, then the rest by Smarts. Models with only an older coding score come last. If you pay by subscription, price doesn\'t matter; if you pay per token, compare Cost per task or the cheapest-pick card. Use for websites, plugins, scripts, automations, and fixing bugs.',score:r=>r.ii,fc:r=>r.fc,alt:r=>r.code},
   {id:'webdesign',t:'Website design',src:'Reading screenshots (MMMU-Pro) + GDPval + fact accuracy',note:'For the shopper\'s side of a website: how pages flow, what people click, and what makes buying or getting help easy. Needs a model that can look at screenshots and mockups. Ranked by image understanding, real-work quality and judgment (GDPval), and research accuracy (at least 2 of 3), then cheapest first.',need:r=>has(r,'inm','image'),score:r=>avg([r.vis,r.gdp,r.acc],2)},
   {id:'basic',t:'Quick, simple questions',src:'Smarts (AA Intelligence Index)',note:'Everyday questions don\'t need the smartest model. Any model with a smarts score of 25 or more counts as top tier, so the cheapest capable models rise to the top.',score:r=>r.ii,tierScore:r=>r.ii==null?null:Math.min(r.ii,25)},
   {id:'complex',t:'Deep thinking and strategy',src:'Smarts (AA Intelligence Index)',note:'For hard reasoning, planning, and strategy. Ranked by smarts, then cheapest first within each tier.',score:r=>r.ii},
@@ -415,7 +423,7 @@ function filtered(){
     const P=proj();
     if(P&&P.need&&!P.need(r))return false;
     if(r.isImg&&!(P&&P.img))return false;
-    if(P&&!P.img&&P.score(r)==null&&!(P.alt&&P.alt(r)!=null))return false;
+    if(P&&!P.img&&(P.fc?!qv(P,r):P.score(r)==null))return false;
     if(state.textonly&&r.media&&!(P&&P.img))return false;
     if(state.freeonly&&!(r.free||r.blend===0))return false;
     if(!state.tee&&/:tee$/.test(r.id||''))return false;
@@ -423,8 +431,8 @@ function filtered(){
   });
   const P=proj();
   if(P){const B=bf(),sf=B?(r=>r.ar&&r.ar[B]!=null?r.ar[B]:null):P.score,ts=B?sf:(P.tierScore||P.score);let mx=0;for(const r of out){if(r.sub)continue;r._score=sf(r);r._t=ts(r);if(r._t!=null&&r._t>mx)mx=r._t}
-    for(const r of out){if(r.sub){r._tier=4;r._price=r.plan;continue}r._tier=r._t==null?(P.alt?5:3):P.img?(mx-r._t<=60?1:mx-r._t<=120?2:3):(r._t>=mx*0.9?1:r._t>=mx*0.75?2:3);r._price=(P.price||(x=>x.blend))(r)}
-    if(state.sort[0]==='fit'&&P.quality){const a2=r=>P.alt(r)??-1;out.sort((a,b)=>((a._score==null)-(b._score==null))||((b._score??0)-(a._score??0))||(a2(b)-a2(a))||((a._price??1e9)-(b._price??1e9)));return out}
+    for(const r of out){if(r.sub){r._tier=4;r._price=r.plan;continue}r._tier=r._t==null?(P.fc?(P.fc(r)!=null?3:5):3):P.img?(mx-r._t<=60?1:mx-r._t<=120?2:3):(r._t>=mx*0.9?1:r._t>=mx*0.75?2:3);r._price=(P.price||(x=>x.blend))(r)}
+    if(state.sort[0]==='fit'&&P.quality){const f=r=>P.fc(r)??-1,i=r=>P.score(r)??-1,o=r=>P.alt(r)??-1;out.sort((a,b)=>(a._tier-b._tier)||(f(b)-f(a))||(i(b)-i(a))||(o(b)-o(a))||((a._price??1e9)-(b._price??1e9)));return out}
     if(state.sort[0]==='fit'){out.sort((a,b)=>a._tier-b._tier||((a._score==null)-(b._score==null))||((a._price??1e9)-(b._price??1e9))||((b._score||0)-(a._score||0)));return out}}
   const [k,dir]=state.sort,sgn=dir==='asc'?1:-1;
   out.sort((a,b)=>{let x=a[k],y=b[k];
@@ -528,7 +536,7 @@ function render(){renderHelpers();renderNotable();renderTrending();
   const P=proj();
   if(P&&list.length){const pr=r=>P.img?(r.pImg!=null?'$'+r.pImg.toFixed(3)+' per image':r.arOnly?'price not listed':r.isImg?'no API (download or app only)':r.pimg!=null?fmt$(r.pimg)+' per 1M image tokens':'price not listed'):typ(r);
     const hi=best(list,r=>r._score),cheap=best(list.filter(r=>r._tier<=2&&(r._price||0)>0),r=>r._price,true);
-    const line=r=>esc([['','Top tier','Strong','Fair','Subscription','Older score'][r._tier],r._score!=null?(P.img?(bf()?'Arena '+catName(bf())+' '+r._score:'Elo '+r._score):(P.alt?'smarts ':'score ')+r._score.toFixed(1)):P.alt&&P.alt(r)!=null?'coding '+P.alt(r).toFixed(1):'',pr(r)].filter(Boolean).join(' · '));
+    const line=r=>esc([['','Top tier','Strong','Fair','Subscription','Older score'][r._tier],P.fc?qv(P,r):r._score!=null?(P.img?(bf()?'Arena '+catName(bf())+' '+r._score:'Elo '+r._score):'score '+r._score.toFixed(1)):'',pr(r)].filter(Boolean).join(' · '));
     $('picks').innerHTML=[card(' top','Best pick for '+(bf()?catName(bf()).toLowerCase()+' images':P.t.toLowerCase()),list[0],line),
       card('','Highest score for this project',hi,line),
       card('','Cheapest paid model that does it well',cheap,line)].join('');

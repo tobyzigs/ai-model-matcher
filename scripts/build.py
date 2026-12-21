@@ -83,6 +83,13 @@ for r in sorted(aa,key=lambda r:-(r.get('intelligence_index') or 0)):
     rows.append(dict(prov=CREATOR_FIX.get(cr,cr),model=r['name'],id=r['slug'],ctx=r.get('context_window_tokens'),pin=pr.get('input'),pout=pr.get('output'),pcache=pr.get('cache_hit'),
         free=False,mod='',where='Direct from maker',created=None,**bench(r)))
     rows[-1]['pb'],rows[-1]['pa']=params(r['name'],r['slug'])
+# Live coding score: FrontierCode-AA 2.0, from app/coding.json (built by scripts/build_coding.py).
+# Matched by Artificial Analysis slug, so it only reaches rows that use that model's own AA entry.
+import os
+if os.path.exists('app/coding.json'):
+    fc={m['slug']:m['score'] for m in json.load(open('app/coding.json'))['models']}
+    for r in rows: r['fc']=fc.get(r.get('aa'))
+    print('FrontierCode scores on',sum(1 for r in rows if r.get('fc') is not None),'rows')
 # Carry forward per-test scores. In November 2026 the Artificial Analysis feed switched to
 # Intelligence Index v5 and stopped sending per-test results (coding, GPQA, AA-LCR, and so on).
 # Keep each model's last published per-test score when the feed has none. Smarts (ii) is never

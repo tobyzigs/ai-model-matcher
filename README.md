@@ -7,7 +7,7 @@ Compare AI models by price per token, context size, parameters, and test scores,
 A weekly Claude scheduled task ("AI Model Matcher weekly update") refreshes the data:
 
 1. It downloads prices from the OpenRouter model list and scores from Artificial Analysis into `data/or.json` and `data/aa.json`.
-2. `python3 -I scripts/build.py` (run from the repo root) writes `models.json`, which is copied to `app/models.json`.
+2. It saves the Artificial Analysis FrontierCode page to `data/frontiercode.json` and runs `python3 -I scripts/build_coding.py` to refresh `app/coding.json` (live coding scores for about 30 top models). Then `python3 -I scripts/build.py` (run from the repo root) writes `models.json`, which is copied to `app/models.json`.
 3. It rechecks subscription tool prices in `app/subs.json` and helper tool prices in `app/tools.json`, and picks up to 10 new tools for `app/notable.json` (New and notable money savers). It also fills `app/trending.json` (Trending on GitHub this week) and checks it with `python3 -I scripts/check_trending.py`; see below.
 4. It saves the Artificial Analysis image leaderboard to `data/img.md` and runs `python3 -I scripts/build_images.py` to refresh `app/images.json`.
 5. It saves the Arena category scores to `data/arena/` and runs `python3 -I scripts/build_arena.py` to refresh `app/arena.json`; see below.
@@ -20,7 +20,8 @@ A weekly Claude scheduled task ("AI Model Matcher weekly update") refreshes the 
 - `scripts/make_app.py src/index.html app/index.html`: builds the installable page from the source.
 - `scripts/build_arena.py`: builds `app/arena.json` from the pages saved in `data/arena/`.
 - `scripts/check_trending.py`: checks `app/trending.json` (at most 10 repos, every field filled, links that go to github.com). The section stays hidden while the list is empty.
-- `scripts/build.py`: builds the model data. Since November 2026 the Artificial Analysis feed sends only Intelligence Index v5 (and no per-test results), so the script keeps each model's last published per-test score from `app/models.json` and never carries Smarts forward.
+- `scripts/build_coding.py`: builds `app/coding.json` from the saved FrontierCode-AA 2.0 page. It stops and keeps last week's file if the page changed shape (model and score counts differ, scores not in falling order, or fewer than 15 models).
+- `scripts/build.py`: builds the model data. Since November 2026 the Artificial Analysis feed sends only Intelligence Index v5 (and no per-test results), so the script keeps each model's last published per-test score from `app/models.json` and never carries Smarts forward. A model with a dated build in its Artificial Analysis name (such as 1214) only matches the OpenRouter model with that same build. Reliability is the average of AA-Omniscience accuracy and non-hallucination. The Coding project ranks by Smarts tier, then FrontierCode within each tier.
 
 ## Arena category scores
 
