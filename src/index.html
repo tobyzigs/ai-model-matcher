@@ -115,7 +115,7 @@ td.notes b{color:var(--ink);font-weight:600}
 .tier{display:inline-block;font-size:10.5px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;border-radius:4px;padding:1px 6px;margin-right:6px;font-family:var(--f-body)}
 .tier.t1{background:var(--pick-soft);color:var(--pick)}
 .tier.t2{background:var(--accent-soft);color:var(--accent)}
-.tier.t4,.tier.t3{background:var(--bar-bg);color:var(--muted)}
+.tier.t5,.tier.t4,.tier.t3{background:var(--bar-bg);color:var(--muted)}
 td.model .pv{display:none;font-size:11.5px;color:var(--muted)}
 .f[hidden]{display:none}
 .radarpick{display:flex;flex-wrap:wrap;gap:10px}
@@ -306,8 +306,8 @@ const COLS=[
 ];
 const PLANCOL={k:'plan',t:'Monthly plan',num:1,v:'psra',src:'Cheapest paid plan, subscription tools',s:'lower is better',cell:r=>'<td class="num">'+(r.sub?(r.plan!=null?'$'+r.plan.toFixed(2)+'/mo':NA):NA)+'</td>'};
 const NOTESCOL={k:'notes',t:'About this tool',v:'psra',src:'Subscription tools',s:'',cell:r=>'<td class="notes">'+(r.sub?'<b>'+esc(r.kind)+'</b> · free plan: '+(r.freePlan?'yes':'no')+' · developer API: '+(r.api?'yes':'no')+'<br>'+esc(r.note):'')+'</td>'};
-const FITCOL={k:'fit',t:'Project fit',num:1,v:'psra',cell:r=>{const P=proj();if(r.sub)return '<td class="num fit"><span class="tier t3">Subscription</span>'+(r.plan!=null?'$'+r.plan.toFixed(2)+'/mo':'')+'</td>';const tl=['','Top tier','Strong','Fair'][r._tier]||'';
-  const sc=P&&P.img?((bf()?(r._score!=null?'Arena '+esc(r._score):NA):r.elo!=null?'Elo '+r.elo:NA)+(r.pImg!=null?' · $'+r.pImg.toFixed(3)+'/image':'')):(r._score==null?NA:r._score.toFixed(1));
+const FITCOL={k:'fit',t:'Project fit',num:1,v:'psra',cell:r=>{const P=proj();if(r.sub)return '<td class="num fit"><span class="tier t3">Subscription</span>'+(r.plan!=null?'$'+r.plan.toFixed(2)+'/mo':'')+'</td>';const tl=['','Top tier','Strong','Fair','','Older score'][r._tier]||'';
+  const sc=P&&P.img?((bf()?(r._score!=null?'Arena '+esc(r._score):NA):r.elo!=null?'Elo '+r.elo:NA)+(r.pImg!=null?' · $'+r.pImg.toFixed(3)+'/image':'')):(r._score!=null?(P&&P.alt?'Smarts ':'')+r._score.toFixed(1):P&&P.alt&&P.alt(r)!=null?'Coding '+P.alt(r).toFixed(1):NA);
   return '<td class="num fit"><span class="tier t'+r._tier+'">'+tl+'</span>'+sc+'</td>'}};
 function proj(){return PROJECTS.find(p=>p.id===state.proj)}
 function bf(){const P=proj();return P&&P.img&&state.bestfor?state.bestfor:''}
@@ -324,7 +324,7 @@ const avg=(a,min)=>{const v=a.filter(x=>x!=null);return v.length>=min?v.reduce((
 const has=(r,k,m)=>(r[k]||[]).includes(m);
 // Each project: score = what it is good at for this job; ranking = top tier first, then cheapest.
 const PROJECTS=[
-  {id:'webcode',t:'Coding',src:'Coding (Terminal-Bench + SciCode)',note:'Ranked by coding score, then cheapest first within each tier. Use for websites, plugins, scripts, automations, and fixing bugs.',score:r=>r.code},
+  {id:'webcode',t:'Coding',quality:true,src:'Smarts (AA Intelligence Index), then older coding score',note:'Ranked by quality, not price: the smartest models come first, because smarts (which includes hard coding tests) best predicts good code. If you pay by subscription, price doesn\'t matter; if you pay per token, compare the Typical cost column or the cheapest-pick card. Models without a current smarts score come after, ranked by their last published coding score. Use for websites, plugins, scripts, automations, and fixing bugs.',score:r=>r.ii,alt:r=>r.code},
   {id:'webdesign',t:'Website design',src:'Reading screenshots (MMMU-Pro) + GDPval + fact accuracy',note:'For the shopper\'s side of a website: how pages flow, what people click, and what makes buying or getting help easy. Needs a model that can look at screenshots and mockups. Ranked by image understanding, real-work quality and judgment (GDPval), and research accuracy (at least 2 of 3), then cheapest first.',need:r=>has(r,'inm','image'),score:r=>avg([r.vis,r.gdp,r.acc],2)},
   {id:'basic',t:'Quick, simple questions',src:'Smarts (AA Intelligence Index)',note:'Everyday questions don\'t need the smartest model. Any model with a smarts score of 25 or more counts as top tier, so the cheapest capable models rise to the top.',score:r=>r.ii,tierScore:r=>r.ii==null?null:Math.min(r.ii,25)},
   {id:'complex',t:'Deep thinking and strategy',src:'Smarts (AA Intelligence Index)',note:'For hard reasoning, planning, and strategy. Ranked by smarts, then cheapest first within each tier.',score:r=>r.ii},
@@ -395,14 +395,15 @@ function filtered(){
     const P=proj();
     if(P&&P.need&&!P.need(r))return false;
     if(r.isImg&&!(P&&P.img))return false;
-    if(P&&!P.img&&P.score(r)==null)return false;
+    if(P&&!P.img&&P.score(r)==null&&!(P.alt&&P.alt(r)!=null))return false;
     if(state.textonly&&r.media&&!(P&&P.img))return false;
     if(state.freeonly&&!(r.free||r.blend===0))return false;
     return true;
   });
   const P=proj();
   if(P){const B=bf(),sf=B?(r=>r.ar&&r.ar[B]!=null?r.ar[B]:null):P.score,ts=B?sf:(P.tierScore||P.score);let mx=0;for(const r of out){if(r.sub)continue;r._score=sf(r);r._t=ts(r);if(r._t!=null&&r._t>mx)mx=r._t}
-    for(const r of out){if(r.sub){r._tier=4;r._price=r.plan;continue}r._tier=r._t==null?3:P.img?(mx-r._t<=60?1:mx-r._t<=120?2:3):(r._t>=mx*0.9?1:r._t>=mx*0.75?2:3);r._price=(P.price||(x=>x.blend))(r)}
+    for(const r of out){if(r.sub){r._tier=4;r._price=r.plan;continue}r._tier=r._t==null?(P.alt?5:3):P.img?(mx-r._t<=60?1:mx-r._t<=120?2:3):(r._t>=mx*0.9?1:r._t>=mx*0.75?2:3);r._price=(P.price||(x=>x.blend))(r)}
+    if(state.sort[0]==='fit'&&P.quality){const a2=r=>P.alt(r)??-1;out.sort((a,b)=>((a._score==null)-(b._score==null))||((b._score??0)-(a._score??0))||(a2(b)-a2(a))||((a._price??1e9)-(b._price??1e9)));return out}
     if(state.sort[0]==='fit'){out.sort((a,b)=>a._tier-b._tier||((a._score==null)-(b._score==null))||((a._price??1e9)-(b._price??1e9))||((b._score||0)-(a._score||0)));return out}}
   const [k,dir]=state.sort,sgn=dir==='asc'?1:-1;
   out.sort((a,b)=>{let x=a[k],y=b[k];
@@ -506,7 +507,7 @@ function render(){renderHelpers();renderNotable();renderTrending();
   const P=proj();
   if(P&&list.length){const pr=r=>P.img?(r.pImg!=null?'$'+r.pImg.toFixed(3)+' per image':r.arOnly?'price not listed':r.isImg?'no API (download or app only)':r.pimg!=null?fmt$(r.pimg)+' per 1M image tokens':'price not listed'):typ(r);
     const hi=best(list,r=>r._score),cheap=best(list.filter(r=>r._tier<=2&&(r._price||0)>0),r=>r._price,true);
-    const line=r=>esc([['','Top tier','Strong','Fair','Subscription'][r._tier],r._score!=null?(P.img?(bf()?'Arena '+catName(bf())+' '+r._score:'Elo '+r._score):'score '+r._score.toFixed(1)):'',pr(r)].filter(Boolean).join(' · '));
+    const line=r=>esc([['','Top tier','Strong','Fair','Subscription','Older score'][r._tier],r._score!=null?(P.img?(bf()?'Arena '+catName(bf())+' '+r._score:'Elo '+r._score):(P.alt?'smarts ':'score ')+r._score.toFixed(1)):P.alt&&P.alt(r)!=null?'coding '+P.alt(r).toFixed(1):'',pr(r)].filter(Boolean).join(' · '));
     $('picks').innerHTML=[card(' top','Best pick for '+(bf()?catName(bf()).toLowerCase()+' images':P.t.toLowerCase()),list[0],line),
       card('','Highest score for this project',hi,line),
       card('','Cheapest paid model that does it well',cheap,line)].join('');
