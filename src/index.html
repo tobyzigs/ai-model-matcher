@@ -205,19 +205,20 @@ td.model .pv{display:none;font-size:11.5px;color:var(--muted)}
       <div><dt>Subscription-only tools</dt><dd>Image and video apps you pay for by the month instead of by the token, such as Midjourney, Runway, and Descript. Turn on <b>Show subscription-only tools</b> in the filters to list them. They have no test scores here, and their prices and notes come from each maker's pricing page as of the date shown at the top.</dd></div>
       <div><dt>Image quality (Elo)</dt><dd>A score from blind votes where people pick the better of two images made from the same prompt (Artificial Analysis Image Arena). Higher is better; 1000 is the baseline. It rates overall quality, not one style. Shows only on the image projects.</dd></div>
       <div><dt>Category scores (Arena)</dt><dd>Arena (arena.ai) runs the same kind of blind vote and also sorts each prompt into 7 categories: 3D, Art, Cartoon, Commercial design, Photorealistic, Portraits, and Text in images. Each category score counts only the votes on that kind of prompt, so a model that is average overall can still be the best at one job. Use <b>Best for</b> in the filters to rank image models by one category. Arena scores run higher than Artificial Analysis Elo, so compare models on one scale at a time.</dd></div>
-      <div><dt>Free to download</dt><dd>The model's files are public, so you can run it free on your own computer with a tool like ComfyUI, if your computer is powerful enough.</dd></div>
+      <div><dt>Free to download</dt><dd>The model's files are public (open weights), so you can run it on your own hardware. Image models often run on a good home computer with a tool like ComfyUI. Big text models need a server with several graphics cards, so for most people "free to download" still means renting a server or paying a host.</dd></div>
+      <div><dt>Cost per task</dt><dd>What one hard test task actually cost when Artificial Analysis ran it, at the Max setting, including all the hidden "thinking" the model wrote. Fairer than per-token prices, because some models write far more words to finish the same job.</dd></div>
       <div><dt>Helpful tools</dt><dd>Outside tools people often use with AI for each project type, listed below the table. Setup shows how much work each takes: Easy, Some setup, or Technical. Prices come from each tool's pricing page as of the date at the top.</dd></div>
       <div><dt>Where to buy</dt><dd>"OpenRouter" means you can use it through one OpenRouter account. "Maker only" means you buy it from the company that made it.</dd></div>
     </dl>
     <h3>Scores (0 to 100, higher is better)</h3>
     <dl>
-      <div><dt>Coding</dt><dd>Average of two tests: Terminal-Bench, where the model works on its own in a computer terminal to finish real coding jobs, and SciCode, which asks it to write code for science problems.</dd></div>
+      <div><dt>Coding</dt><dd>Average of two older tests: Terminal-Bench, where the model works on its own in a computer terminal to finish real coding jobs, and SciCode, which asks it to write code for science problems. Artificial Analysis stopped publishing these in November 2026, so new models show a dash; the Coding project ranks by Smarts instead.</dd></div>
       <div><dt>GPQA</dt><dd>A graduate-level science quiz in biology, physics, and chemistry, written so answers can't be looked up. PhD experts score about 65.</dd></div>
-      <div><dt>Smarts</dt><dd>The Artificial Analysis Intelligence Index, version 5: one score that blends hard tests in math, science, coding, and reasoning. Version 5 uses a new scale, so scores run lower than in older versions. Models it hasn't tested yet show a dash.</dd></div>
+      <div><dt>Smarts</dt><dd>The Artificial Analysis Intelligence Index, version 5.1: one score from nine hard tests of agent work, coding, science, and general knowledge. Scores are at each model's highest effort setting (Max), which is also its most expensive. Version 5 uses a new scale, so scores run lower than in older versions. Models it hasn't tested yet show a dash.</dd></div>
     </dl>
     <h3>Reliability (0 to 100; higher is better, except hallucination rate)</h3>
     <dl>
-      <div><dt>Reliability</dt><dd>How safely you can hand the model a long job and trust the result. It blends three things: a low hallucination rate, long-context accuracy, and coding. A model needs all three to get a reliability score.</dd></div>
+      <div><dt>Reliability</dt><dd>How far you can trust what the model tells you: the average of its fact accuracy and how often it admits "I don't know" instead of making something up (both from the AA-Omniscience test, which new models still get).</dd></div>
       <div><dt>Fact accuracy</dt><dd>The share of thousands of hard fact questions the model answers correctly (AA-Omniscience test). Higher is better. Read it with hallucination rate: accuracy shows how often it knows; hallucination rate shows what it does when it doesn't.</dd></div>
       <div><dt>Hallucination rate</dt><dd>When the model doesn't know an answer, how often it makes one up instead of saying "I don't know" (AA-Omniscience test, thousands of hard fact questions). Correct answers don't count. Lower is better: 90% means that when it's stuck, it bluffs 9 times out of 10. Most models score high here; under 50% is good.</dd></div>
       <div><dt>Long-context accuracy</dt><dd>How well it finds and reasons over facts buried in long documents of 10,000 to 100,000 tokens, such as a stack of reports or a big spreadsheet (AA-LCR test). Higher is better.</dd></div>
@@ -245,6 +246,7 @@ td.model .pv{display:none;font-size:11.5px;color:var(--muted)}
       <div class="f check"><input id="textonly" type="checkbox"><label for="textonly">Hide image and audio models</label></div>
       <div class="f check"><input id="freeonly" type="checkbox"><label for="freeonly">Free models only</label></div>
       <div class="f check"><input id="subs" type="checkbox"><label for="subs">Show subscription-only tools</label></div>
+      <div class="f check"><input id="tee" type="checkbox"><label for="tee">Show private-hosting (TEE) copies</label></div>
     </div>
     <div class="row2"><span class="count" id="count"></span><button class="reset" id="reset" type="button">Clear filters</button></div>
   </section>
@@ -292,7 +294,8 @@ const COLS=[
   {k:'pcache',t:'Cached input',src:'$ per 1M repeated tokens',s:'lower is better',num:1,v:'pa',cell:r=>'<td class="num">'+fmt$(r.pcache)+'</td>'},
   {k:'pout',t:'Output',src:'$ per 1M tokens written',s:'lower is better',num:1,v:'pa',cell:r=>'<td class="num">'+fmt$(r.pout)+'</td>'},
   {k:'blend',t:'Typical cost',src:'3 parts input : 1 part output, $ per 1M',s:'lower is better',num:1,v:'psra',cell:r=>'<td class="num">'+fmt$(r.blend)+'</td>'},
-  {k:'rel',t:'Reliability',src:'Avg of AA-Omniscience, AA-LCR, Coding',s:'0 to 100 · higher is better',num:1,v:'ra',cell:r=>'<td class="num">'+meter(r.rel,80)+'</td>'},
+  {k:'cpt',t:'Cost per task',src:'AA test run, at Max setting',s:'$ per task · lower is better',num:1,v:'psra',d:'What one hard test task actually cost to run, including all the words the model wrote while thinking.',cell:r=>'<td class="num">'+fmt$(r.cpt)+'</td>'},
+  {k:'rel',t:'Reliability',src:'Fact accuracy + not bluffing (AA-Omniscience)',s:'0 to 100 · higher is better',num:1,v:'ra',cell:r=>'<td class="num">'+meter(r.rel,100)+'</td>'},
   {k:'acc',t:'Fact accuracy',src:'AA-Omniscience',s:'0 to 100 · higher is better',num:1,v:'ra',d:'The share of hard fact questions the model answers correctly. Higher is better.',cell:r=>'<td class="num">'+meter(r.acc,100)+'</td>'},
   {k:'hrate',t:'Hallucination rate',src:'AA-Omniscience',s:'% · lower is better',num:1,v:'ra',d:'When the model does not know the answer, how often it guesses wrong instead of saying it does not know. Lower is better.',cell:r=>'<td class="num">'+meter(r.hrate,100)+'</td>'},
   {k:'lcr',t:'Long-context accuracy',src:'AA-LCR',s:'0 to 100 · higher is better',d:'How well it finds and reasons over facts buried in long documents.',num:1,v:'ra',cell:r=>'<td class="num">'+meter(r.lcr,100)+'</td>'},
@@ -314,8 +317,8 @@ function bf(){const P=proj();return P&&P.img&&state.bestfor?state.bestfor:''}
 function catName(id){const c=ARENA&&ARENA.cats.find(c=>c.id===id);return c?c.t:id}
 const VIEWS=[{id:'p',t:'Cost'},{id:'s',t:'Scores'},{id:'r',t:'Reliability'},{id:'a',t:'Everything'}];
 const GOALS=[
-  {id:'value',t:'Best value overall',note:'Ranks models by smarts per dollar of typical cost. Only models with test scores show.',apply:s=>{s.scored=true;s.view='s';s.sort=['smartval','desc']}},
-  {id:'reliable',t:'Most reliable for long tasks',note:'Ranks models by reliability: a low hallucination rate, long-context accuracy, and coding through multi-step work. Use this to pick models for agents that run on their own.',apply:s=>{s.scored=true;s.view='r';s.sort=['rel','desc']}},
+  {id:'value',t:'Best value overall',note:'Ranks models by smarts per dollar of cost per task: what a real test task cost to run, including the model\'s thinking. Only models with both numbers show near the top.',apply:s=>{s.scored=true;s.view='s';s.sort=['smartval','desc']}},
+  {id:'reliable',t:'Most reliable for long tasks',note:'Ranks models by reliability: how often they get facts right and how rarely they make things up when they don\'t know. Use this to pick models for agents that run on their own.',apply:s=>{s.scored=true;s.view='r';s.sort=['rel','desc']}},
   {id:'smart',t:'Smartest, any price',note:'Highest Intelligence Index first.',apply:s=>{s.scored=true;s.view='s';s.sort=['ii','desc']}},
   {id:'cheap',t:'Cheapest of all',note:'Lowest typical cost first, including free models. Free models often have tight rate limits.',apply:s=>{s.view='p';s.sort=['blend','asc']}},
   {id:'all',t:'Show everything',note:'Every model, newest benchmark leaders first.',apply:s=>{s.view='a';s.sort=['ii','desc']}}
@@ -344,7 +347,7 @@ const PROJECTS=[
 ];
 const $=id=>document.getElementById(id);
 let rows=[],state=fresh(),goal='value';
-function fresh(){return {q:'',prov:'',minctx:0,maxin:'',maxout:'',mincode:'',mingpqa:'',minrel:'',where:'',scored:false,textonly:true,freeonly:false,view:'s',proj:'',subs:false,bestfor:'',radar:[],sort:['ii','desc']}}
+function fresh(){return {q:'',prov:'',minctx:0,maxin:'',maxout:'',mincode:'',mingpqa:'',minrel:'',where:'',scored:false,textonly:true,freeonly:false,tee:false,view:'s',proj:'',subs:false,bestfor:'',radar:[],sort:['ii','desc']}}
 function fmtB(n){return n>=1000?(n/1000).toFixed(n%1000?1:0)+'T':(n%1?n.toFixed(1):n)+'B'}
 function cols(){const c=COLS.slice();if(state.subs){const w=c.findIndex(x=>x.k==='where');c.splice(w,0,PLANCOL,NOTESCOL)}if(!proj())return c;const P=proj();const f=Object.assign({},FITCOL,{src:bf()?'Arena category score: '+catName(bf()):P.src,s:P.img?'top tier first, then cheapest per image':'top tier first, then cheapest'});const i=c.findIndex(x=>x.k==='model');c.splice(i+1,0,f);return c}
 function save(){try{localStorage.setItem('mpf',JSON.stringify({state,goal}))}catch(e){}}
@@ -362,7 +365,7 @@ function prep(d,sd){
     const per=blend&&blend>0?blend:null;
     return Object.assign({},r,{blend,
       codeval:r.code!=null&&per?r.code/per:(r.code!=null&&blend===0?Infinity:null),
-      smartval:r.ii!=null&&per?r.ii/per:(r.ii!=null&&blend===0?Infinity:null),
+      smartval:r.ii!=null&&r.cpt>0?r.ii/r.cpt:null,
       hrate:r.honest==null?null:Math.round((100-r.honest)*10)/10,
       media:/image|audio|video/.test((r.mod||'').split('->')[1]||'')||/image|tts|audio/i.test(r.id)});
   });
@@ -398,6 +401,7 @@ function filtered(){
     if(P&&!P.img&&P.score(r)==null&&!(P.alt&&P.alt(r)!=null))return false;
     if(state.textonly&&r.media&&!(P&&P.img))return false;
     if(state.freeonly&&!(r.free||r.blend===0))return false;
+    if(!state.tee&&/:tee$/.test(r.id||''))return false;
     return true;
   });
   const P=proj();
@@ -528,7 +532,7 @@ function render(){renderHelpers();renderNotable();renderTrending();
 function syncInputs(){
   $('q').value=state.q;$('prov').value=state.prov;$('minctx').value=String(state.minctx);
   $('maxin').value=state.maxin;$('maxout').value=state.maxout;$('mincode').value=state.mincode;$('mingpqa').value=state.mingpqa;$('minrel').value=state.minrel;
-  $('where').value=state.where;$('scored').checked=state.scored;$('textonly').checked=state.textonly;$('freeonly').checked=state.freeonly;$('subs').checked=state.subs;
+  $('where').value=state.where;$('scored').checked=state.scored;$('textonly').checked=state.textonly;$('freeonly').checked=state.freeonly;$('tee').checked=state.tee;$('subs').checked=state.subs;
   $('bestfor').value=state.bestfor;
   // Buttons show in alphabetical order by label, so a new one lands in the right place on its own.
   $('goals').innerHTML=PROJECTS.map(p=>({t:p.t,h:'<button class="goal" type="button" data-p="'+p.id+'" aria-pressed="'+(p.id===state.proj)+'">'+p.t+'</button>'})).concat(GOALS.map(g=>({t:g.t,h:'<button class="goal" type="button" data-g="'+g.id+'" aria-pressed="'+(!state.proj&&g.id===goal)+'">'+g.t+'</button>'}))).sort((a,b)=>a.t.localeCompare(b.t,'en',{sensitivity:'base'})).map(x=>x.h).join('');
@@ -550,7 +554,7 @@ $('sr').addEventListener('click',()=>$('tbox').scrollBy({left:Math.round($('tbox
 ['q','maxin','maxout','mincode','mingpqa','minrel'].forEach(id=>$(id).addEventListener('input',()=>{state[id]=$(id).value;goal='';syncInputs();render()}));
 ['prov','where'].forEach(id=>$(id).addEventListener('change',()=>{state[id]=$(id).value;goal='';syncInputs();render()}));
 $('minctx').addEventListener('change',()=>{state.minctx=Number($('minctx').value);goal='';syncInputs();render()});
-['scored','textonly','freeonly'].forEach(id=>$(id).addEventListener('change',()=>{state[id]=$(id).checked;goal='';syncInputs();render()}));
+['scored','textonly','freeonly','tee'].forEach(id=>$(id).addEventListener('change',()=>{state[id]=$(id).checked;goal='';syncInputs();render()}));
 $('subs').addEventListener('change',()=>{state.subs=$('subs').checked;syncInputs();render()});
 $('reset').addEventListener('click',()=>{state=fresh();goal='all';syncInputs();render()});
 

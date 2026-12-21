@@ -14,10 +14,13 @@ def bench(r):
     if not r: return {}
     b=r.get('benchmarks') or {}
     out={'ii':None if r.get('intelligence_index') is None else round(r['intelligence_index'],1),'code':coding(r),'gpqa':pct(b.get('gpqa')),'hle':pct(b.get('hle')),
-         'honest':pct(b.get('omniscience_non_hallucination')),'acc':pct(b.get('omniscience_accuracy')),'vis':pct(b.get('mmmu_pro')),'gdp':pct(b.get('gdpval_normalized')),'analyst':pct(b.get('analyst_agent')),'bank':pct(b.get('tau_banking')),'lcr':pct(b.get('lcr')),'tool':pct(b.get('tau2')),'instr':pct(b.get('ifbench')),'size':r.get('size_class'),'aa':r['slug']}
-    core=[out['honest'],out['lcr'],out['code']]
-    out['rel']=round(sum(core)/3,1) if None not in core else None
+         'honest':pct(b.get('omniscience_non_hallucination')),'acc':pct(b.get('omniscience_accuracy')),'vis':pct(b.get('mmmu_pro')),'gdp':pct(b.get('gdpval_normalized')),'analyst':pct(b.get('analyst_agent')),'bank':pct(b.get('tau_banking')),'lcr':pct(b.get('lcr')),'tool':pct(b.get('tau2')),'instr':pct(b.get('ifbench')),'size':r.get('size_class'),'aa':r['slug'],
+         'open':True if r.get('is_open_weights') else None,'cpt':r.get('intelligence_index_cost_per_task_usd') if isinstance(r.get('intelligence_index_cost_per_task_usd'),(int,float)) else None}
+    out['rel']=relscore(out)
     return out
+def relscore(o):
+    # Reliability = average of fact accuracy and non-hallucination (both AA-Omniscience, still published for new models)
+    return round((o['acc']+o['honest'])/2,1) if o.get('acc') is not None and o.get('honest') is not None else None
 def params(*texts):
     t=' '.join(x for x in texts if x).lower()
     m=re.search(r'(?<![\w.])(\d+(?:\.\d+)?)\s*([bt])(?![a-z])',t)
@@ -29,6 +32,13 @@ def params(*texts):
     return tot,act
 ALIAS={'amazon/ergo-1.0':'amazon-ergo','tencent/hy4-flash':'tencent-hy4-flash','anthropic/claude-haiku-4.5':'claude-4-5-haiku','anthropic/claude-sonnet-4.5':'claude-4-5-sonnet','anthropic/claude-opus-4.1':'claude-4-1-opus','anthropic/claude-sonnet-4':'claude-4-sonnet','anthropic/claude-opus-4':'claude-4-opus','z-ai/glm-4.5':'glm-4.5','deepseek/deepseek-chat-v3.1':'deepseek-v3-1','deepseek/deepseek-v3.2-exp':'deepseek-v3-2-0925','deepseek/deepseek-chat':'deepseek-v3','deepseek/deepseek-chat-v3-0324':'deepseek-v3-0324','google/gemini-3.1-flash-lite':'gemini-3-1-flash-lite-preview','minimax/minimax-m1':'minimax-m1-80k','x-ai/grok-build-0.1':'grok-build-0-1-06-16','tencent/hy4':'tencent-hy4','reflection/beam-1.0-501b-a23b':'reflection-beam'}
 def find_aa(mid):
+    a=_find_aa(mid)
+    # A model with a dated build (e.g. 1214) must not lend its scores to a different build of the same family.
+    if a:
+        tags=re.findall(r'(?<!\d)(\d{4})(?!\d)',a['name'])
+        if tags and not any(t in mid for t in tags): return None
+    return a
+def _find_aa(mid):
     k=mid.split(':')[0]
     if k in ALIAS and ALIAS[k] in aa_by: return aa_by[ALIAS[k]]
     base=norm(mid.split('/',1)[1].split(':')[0])
@@ -78,7 +88,7 @@ for r in sorted(aa,key=lambda r:-(r.get('intelligence_index') or 0)):
 # Keep each model's last published per-test score when the feed has none. Smarts (ii) is never
 # carried forward, because v5 uses a different scale than the older index.
 import os
-CARRY=['code','gpqa','hle','honest','acc','vis','gdp','analyst','bank','lcr','tool','instr','size','pb','pa']
+CARRY=['code','gpqa','hle','honest','acc','vis','gdp','analyst','bank','lcr','tool','instr','size','pb','pa','open']
 if os.path.exists('app/models.json'):
     prev={r['id']:r for r in json.load(open('app/models.json'))['rows']}
     carried=0
@@ -87,8 +97,7 @@ if os.path.exists('app/models.json'):
         if not o: continue
         for k in CARRY:
             if r.get(k) is None and o.get(k) is not None: r[k]=o[k]; carried+=1
-        core=[r.get('honest'),r.get('lcr'),r.get('code')]
-        r['rel']=round(sum(core)/3,1) if None not in core else None
+        r['rel']=relscore(r)
     print('carried forward',carried,'scores')
 meta={'updated':datetime.date.today().isoformat(),'or_count':len(orm),'aa_count':len(aa),'sources':{'pricing':'https://openrouter.ai/models','benchmarks':'https://artificialanalysis.ai/leaderboards/models'}}
 json.dump({'meta':meta,'rows':rows},open('models.json','w'),separators=(',',':'))
