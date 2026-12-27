@@ -113,6 +113,7 @@ td.fit{white-space:nowrap}
 td.notes{min-width:260px;max-width:340px;white-space:normal;font-size:12.5px;color:var(--muted)}
 td.notes b{color:var(--ink);font-weight:600}
 .tier{display:inline-block;font-size:10.5px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;border-radius:4px;padding:1px 6px;margin-right:6px;font-family:var(--f-body)}
+.old{display:block;font-size:10.5px;color:var(--muted)}
 .tier.t1{background:var(--pick-soft);color:var(--pick)}
 .tier.t2{background:var(--accent-soft);color:var(--accent)}
 .tier.t5,.tier.t4,.tier.t3{background:var(--bar-bg);color:var(--muted)}
@@ -218,6 +219,12 @@ td.model .rd{font-size:11.5px;color:var(--muted)}
       <div><dt>Older coding</dt><dd>Average of two older tests: Terminal-Bench, where the model works on its own in a computer terminal to finish real coding jobs, and SciCode, which asks it to write code for science problems. Artificial Analysis stopped publishing these in November 2026, so new models show a dash. The Coding project uses it only for models with no newer score.</dd></div>
       <div><dt>GPQA</dt><dd>A graduate-level science quiz in biology, physics, and chemistry, written so answers can't be looked up. PhD experts score about 65.</dd></div>
       <div><dt>Smarts</dt><dd>The Artificial Analysis Intelligence Index, version 5.1: one score from nine hard tests of agent work, coding, science, and general knowledge. Scores are at each model's highest effort setting (Max), which is also its most expensive. Version 5 uses a new scale, so scores run lower than in older versions. Models it hasn't tested yet show a dash.</dd></div>
+      <div><dt>Older test</dt><dd>A score that this week's data did not include: either Artificial Analysis no longer runs that test on new models, or the number was kept from an earlier week. Older scores stay visible, but no project ranks by them.</dd></div>
+      <div><dt>Unranked</dt><dd>The model has no current Smarts score, so nothing says how good it is. Unranked is not a bad grade. It means not tested.</dd></div>
+      <div><dt>Project ranking</dt><dd>Each text project sorts models into Smarts tiers first. Inside a tier, a specialist test for that job decides the order, but only when at least 12 of the 20 smartest models have a current score on it. Otherwise the project ranks by general smarts and says so. Price only breaks ties; the Best value card shows the cheapest model in the top tier.</dd></div>
+      <div><dt>Automations</dt><dd>AutomationBench-AA 1.5: the model works as an agent across pretend business apps and must finish each workflow without breaking a rule.</dd></div>
+      <div><dt>Long PDFs</dt><dd>GDP.pdf v1.1: the model answers questions about long, real professional PDFs, and every part of the answer must be right to count.</dd></div>
+      <div><dt>Score match not exact</dt><dd>The listing's name did not match a tested model exactly, or it is a special variant, so its scores come from the closest tested model or setting.</dd></div>
     </dl>
     <h3>Reliability (0 to 100; higher is better, except hallucination rate)</h3>
     <dl>
@@ -288,9 +295,11 @@ td.model .rd{font-size:11.5px;color:var(--muted)}
 <script>
 (function(){
 const NA='<span class="na">&ndash;</span>';
+// A score cell. A score that this week's feed did not send (carried forward, or from a test no longer run) is marked.
+const om=(r,k,max,fk)=>'<td class="num">'+meter(r[k],max)+(r[k]!=null&&!(fk||[k]).every(x=>isFresh(r,x))?'<small class="old">older test</small>':'')+'</td>';
 const COLS=[
   {k:'prov',t:'Provider',v:'psra',cls:'provcol',cell:r=>'<td class="prov provcol">'+esc(r.prov)+'</td>'},
-  {k:'model',t:'Model',v:'psra',sticky:1,cell:(r,i)=>'<td class="model sticky"><div class="mn">'+esc(r.model)+'</div>'+(r.created?'<div class="rd">Released '+fmtDate(r.created)+'</div>':'')+'<div class="pv">'+esc(r.prov)+'</div><div class="id">'+esc(r.id)+'</div>'+(i===0?'<span class="tag best">Top match</span>':'')+(r.free||r.blend===0?'<span class="tag free">Free</span>':'')+(r.sub?'<span class="tag direct">Subscription</span>':'')+(r.open?'<span class="tag free">Free to download</span>':'')+'</td>'},
+  {k:'model',t:'Model',v:'psra',sticky:1,cell:(r,i)=>'<td class="model sticky"><div class="mn">'+esc(r.model)+'</div>'+(r.created?'<div class="rd">Released '+fmtDate(r.created)+'</div>':'')+'<div class="pv">'+esc(r.prov)+'</div><div class="id">'+esc(r.id)+'</div>'+(i===0?'<span class="tag best">Top match</span>':'')+(r.free||r.blend===0?'<span class="tag free">Free</span>':'')+(r.sub?'<span class="tag direct">Subscription</span>':'')+(r.open?'<span class="tag free">Free to download</span>':'')+(r.amb?'<span class="tag direct" title="The scores come from a test of a closely named model or setting, not this exact listing.">Score match not exact</span>':'')+'</td>'},
   {k:'pb',t:'Parameters',src:'Published size',s:'billions · bigger knows more, costs more',num:1,v:'psra',cell:r=>'<td class="num params">'+(r.pb?fmtB(r.pb)+(r.pa?'<small>'+fmtB(r.pa)+' active</small>':''):(r.size?'<span class="na">'+r.size[0].toUpperCase()+r.size.slice(1)+'</span><small>not published</small>':NA))+'</td>'},
   {k:'ctx',t:'Context',src:'Max tokens it reads at once',s:'higher is better',num:1,v:'psra',cell:r=>'<td class="num">'+fmtCtx(r.ctx)+'</td>'},
   {k:'pin',t:'Input',src:'$ per 1M tokens sent',s:'lower is better',num:1,v:'pa',cell:r=>'<td class="num">'+fmt$(r.pin)+'</td>'},
@@ -298,28 +307,29 @@ const COLS=[
   {k:'pout',t:'Output',src:'$ per 1M tokens written',s:'lower is better',num:1,v:'pa',cell:r=>'<td class="num">'+fmt$(r.pout)+'</td>'},
   {k:'blend',t:'Typical cost',src:'3 parts input : 1 part output, $ per 1M',s:'lower is better',num:1,v:'psra',cell:r=>'<td class="num">'+fmt$(r.blend)+'</td>'},
   {k:'cpt',t:'Cost per task',src:'AA test run, at Max setting',s:'$ per task · lower is better',num:1,v:'psra',d:'What one hard test task actually cost to run, including all the words the model wrote while thinking.',cell:r=>'<td class="num">'+fmt$(r.cpt)+'</td>'},
-  {k:'rel',t:'Reliability',src:'Fact accuracy + not bluffing (AA-Omniscience)',s:'0 to 100 · higher is better',num:1,v:'ra',cell:r=>'<td class="num">'+meter(r.rel,100)+'</td>'},
-  {k:'acc',t:'Fact accuracy',src:'AA-Omniscience',s:'0 to 100 · higher is better',num:1,v:'ra',d:'The share of hard fact questions the model answers correctly. Higher is better.',cell:r=>'<td class="num">'+meter(r.acc,100)+'</td>'},
-  {k:'hrate',t:'Hallucination rate',src:'AA-Omniscience',s:'% · lower is better',num:1,v:'ra',d:'When the model does not know the answer, how often it guesses wrong instead of saying it does not know. Lower is better.',cell:r=>'<td class="num">'+meter(r.hrate,100)+'</td>'},
-  {k:'lcr',t:'Long-context accuracy',src:'AA-LCR',s:'0 to 100 · higher is better',d:'How well it finds and reasons over facts buried in long documents.',num:1,v:'ra',cell:r=>'<td class="num">'+meter(r.lcr,100)+'</td>'},
-  {k:'tool',t:'Tool use',src:'τ²-Bench',s:'0 to 100 · higher is better',num:1,v:'ra',cell:r=>'<td class="num">'+meter(r.tool,100)+'</td>'},
-  {k:'instr',t:'Follows rules',src:'IFBench',s:'0 to 100 · higher is better',num:1,v:'ra',cell:r=>'<td class="num">'+meter(r.instr,100)+'</td>'},
-  {k:'fc',t:'Coding',src:'FrontierCode-AA 2.0',s:'0 to 100 · higher is better',num:1,v:'sra',d:'Real changes to open-source projects, graded on whether the maintainer would accept them. Top models only.',cell:r=>'<td class="num">'+meter(r.fc,60)+'</td>'},
-  {k:'code',t:'Older coding',src:'Terminal-Bench + SciCode avg',s:'0 to 100 · higher is better',num:1,v:'sra',cell:r=>'<td class="num">'+meter(r.code,80)+'</td>'},
-  {k:'gpqa',t:'GPQA',src:'GPQA Diamond',s:'0 to 100 · higher is better',num:1,v:'sa',cell:r=>'<td class="num">'+meter(r.gpqa,100)+'</td>'},
+  {k:'rel',t:'Reliability',src:'Fact accuracy + not bluffing (AA-Omniscience)',s:'0 to 100 · higher is better',num:1,v:'ra',cell:r=>om(r,'rel',100,['acc','honest'])},
+  {k:'acc',t:'Fact accuracy',src:'AA-Omniscience',s:'0 to 100 · higher is better',num:1,v:'ra',d:'The share of hard fact questions the model answers correctly. Higher is better.',cell:r=>om(r,'acc',100)},
+  {k:'hrate',t:'Hallucination rate',src:'AA-Omniscience',s:'% · lower is better',num:1,v:'ra',d:'When the model does not know the answer, how often it guesses wrong instead of saying it does not know. Lower is better.',cell:r=>om(r,'hrate',100,['honest'])},
+  {k:'lcr',t:'Long-context accuracy',src:'AA-LCR',s:'0 to 100 · higher is better',d:'How well it finds and reasons over facts buried in long documents.',num:1,v:'ra',cell:r=>om(r,'lcr',100)},
+  {k:'tool',t:'Tool use',src:'τ²-Bench',s:'0 to 100 · higher is better',num:1,v:'ra',cell:r=>om(r,'tool',100)},
+  {k:'instr',t:'Follows rules',src:'IFBench',s:'0 to 100 · higher is better',num:1,v:'ra',cell:r=>om(r,'instr',100)},
+  {k:'fc',t:'Coding',src:'FrontierCode-AA 2.0',s:'0 to 100 · higher is better',num:1,v:'sra',d:'Real changes to open-source projects, graded on whether the maintainer would accept them. Top models only.',cell:r=>om(r,'fc',60)},
+  {k:'auto',t:'Automations',src:'AutomationBench-AA 1.5',s:'0 to 100 · higher is better',num:1,v:'sra',d:'Finishing business workflows across apps without breaking rules.',cell:r=>om(r,'auto',100)},
+  {k:'gdppdf',t:'Long PDFs',src:'GDP.pdf v1.1',s:'0 to 100 · higher is better',num:1,v:'sra',d:'Answering questions about long, real professional PDFs.',cell:r=>om(r,'gdppdf',60)},
+  {k:'code',t:'Older coding',src:'Terminal-Bench + SciCode avg',s:'0 to 100 · higher is better',num:1,v:'sra',cell:r=>om(r,'code',80)},
+  {k:'gpqa',t:'GPQA',src:'GPQA Diamond',s:'0 to 100 · higher is better',num:1,v:'sa',cell:r=>om(r,'gpqa',100)},
   {k:'ii',t:'Smarts',src:'AA Intelligence Index',s:'0 to 100 · higher is better',num:1,v:'sa',cell:r=>'<td class="num">'+meter(r.ii,60)+'</td>'},
   {k:'codeval',t:'Coding per $',src:'Coding ÷ Typical cost',s:'higher is better',num:1,v:'psa',cell:r=>'<td class="num">'+(r.codeval==null?NA:isFinite(r.codeval)?Math.round(r.codeval).toLocaleString():'free')+'</td>'},
   {k:'where',t:'Where to buy',v:'psra',cell:r=>'<td>'+(r.arOnly?'<span class="na">Not confirmed</span>':r.isImg?'Maker or host API':r.sub?'<a href="'+esc(r.url)+'" target="_blank" rel="noopener">Monthly plan</a>':r.where==='OpenRouter'?'OpenRouter':'<span class="tag direct">Maker only</span>')+'</td>'}
 ];
 const PLANCOL={k:'plan',t:'Monthly plan',num:1,v:'psra',src:'Cheapest paid plan, subscription tools',s:'lower is better',cell:r=>'<td class="num">'+(r.sub?(r.plan!=null?'$'+r.plan.toFixed(2)+'/mo':NA):NA)+'</td>'};
 const NOTESCOL={k:'notes',t:'About this tool',v:'psra',src:'Subscription tools',s:'',cell:r=>'<td class="notes">'+(r.sub?'<b>'+esc(r.kind)+'</b> · free plan: '+(r.freePlan?'yes':'no')+' · developer API: '+(r.api?'yes':'no')+'<br>'+esc(r.note):'')+'</td>'};
-const FITCOL={k:'fit',t:'Project fit',num:1,v:'psra',cell:r=>{const P=proj();if(r.sub)return '<td class="num fit"><span class="tier t3">Subscription</span>'+(r.plan!=null?'$'+r.plan.toFixed(2)+'/mo':'')+'</td>';const tl=['','Top tier','Strong','Fair','','Older score'][r._tier]||'';
-  const sc=P&&P.img?((bf()?(r._score!=null?'Arena '+esc(r._score):NA):r.elo!=null?'Elo '+r.elo:NA)+(r.pImg!=null?' · $'+r.pImg.toFixed(3)+'/image':'')):(P&&P.fc?(qv(P,r)||NA):(r._score==null?NA:r._score.toFixed(1)));
+const FITCOL={k:'fit',t:'Project fit',num:1,v:'psra',cell:r=>{const P=proj();if(!P)return '<td class="num fit"><span class="tier t'+[0,1,3,5][r._fq]+'">'+['','Recommended','Tested, below 25','Unranked'][r._fq]+'</span>'+(r._ii!=null?'Smarts '+r._ii.toFixed(1):'not tested yet')+'</td>';if(r.sub)return '<td class="num fit"><span class="tier t3">Subscription</span>'+(r.plan!=null?'$'+r.plan.toFixed(2)+'/mo':'')+'</td>';const tl=['','Top tier','Strong','Fair','','Unranked'][r._tier]||'';
+  const sc=P.img?((bf()?(r._score!=null?'Arena '+esc(r._score):NA):r.elo!=null?'Elo '+r.elo:NA)+(r.pImg!=null?' · $'+r.pImg.toFixed(3)+'/image':'')):esc(fitText(P,r,curGate()));
   return '<td class="num fit"><span class="tier t'+r._tier+'">'+tl+'</span>'+sc+'</td>'}};
 function proj(){return PROJECTS.find(p=>p.id===state.proj)}
-// Quality-ranked projects (Coding) use up to three scores in order; this returns [which one, value, label] or null.
-// Coding: shows FrontierCode and Smarts when present, else the older coding score. Returns text, or '' when there is no score.
-function qv(P,r){const f=P.fc&&P.fc(r),i=P.score(r),o=P.alt&&P.alt(r);return [f!=null?'FrontierCode '+f.toFixed(1):'',i!=null?'Smarts '+i.toFixed(1):'',f==null&&i==null&&o!=null?'Older coding '+o.toFixed(1):''].filter(Boolean).join(' · ')}
+// The coverage gate for the open project, counted over every model that can do the job, not the filtered list.
+function curGate(){const P=proj();return P&&!P.img?gate(P,rows):{on:false,have:0,of:0}}
 function fmtDate(t){return new Date(t*1000).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}
 function bf(){const P=proj();return P&&P.img&&state.bestfor?state.bestfor:''}
 function catName(id){const c=ARENA&&ARENA.cats.find(c=>c.id===id);return c?c.t:id}
@@ -328,36 +338,107 @@ const GOALS=[
   {id:'value',t:'Best value overall',note:'Ranks models by smarts per dollar of cost per task: what a real test task cost to run, including the model\'s thinking. Only models with both numbers show near the top.',apply:s=>{s.scored=true;s.view='s';s.sort=['smartval','desc']}},
   {id:'reliable',t:'Most reliable for long tasks',note:'Ranks models by reliability: how often they get facts right and how rarely they make things up when they don\'t know. Use this to pick models for agents that run on their own.',apply:s=>{s.scored=true;s.view='r';s.sort=['rel','desc']}},
   {id:'smart',t:'Smartest, any price',note:'Highest Intelligence Index first.',apply:s=>{s.scored=true;s.view='s';s.sort=['ii','desc']}},
+  {id:'freechat',t:'Best free chat models',note:'Models that cost $0 and can hold a conversation. Recommended = tested, with a Smarts score of 25 or more. Unranked = not tested yet, newest first: nothing says whether it is good. Routers and tool-only models are left out. Free models have daily limits, and the company may train on what you type, so keep private business details out of them.',apply:s=>{s.freechat=true;s.view='s';s.sort=['fit','asc']}},
   {id:'cheap',t:'Cheapest of all',note:'Lowest typical cost first, including free models. Free models often have tight rate limits.',apply:s=>{s.view='p';s.sort=['blend','asc']}},
   {id:'all',t:'Show everything',note:'Every model, newest benchmark leaders first.',apply:s=>{s.view='a';s.sort=['ii','desc']}}
 ];
-const avg=(a,min)=>{const v=a.filter(x=>x!=null);return v.length>=min?v.reduce((s,x)=>s+x,0)/v.length:null};
+// RANK-BEGIN: the ranking rules, kept free of page code so tests/ranking.test.mjs can run them as they are.
+// Spec: docs/specs/rankings.md.
 const has=(r,k,m)=>(r[k]||[]).includes(m);
-// Each project: score = what it is good at for this job; ranking = top tier first, then cheapest.
+const num=v=>typeof v==='number'&&Number.isFinite(v)?v:null;
+// A score counts as current only when this week's build listed it in the row's "fr" (fresh) list.
+const isFresh=(r,k)=>Array.isArray(r.fr)&&r.fr.includes(k);
+const fv=(r,k)=>isFresh(r,k)?num(r[k]):null;
+const relFresh=r=>{const a=fv(r,'acc'),h=fv(r,'honest');return a==null||h==null?null:Math.round((a+h)*5)/10};
+const iiOf=r=>num(r.ii);
+// Coverage gate: a specialist test ranks a project only when at least GATE_MIN of the GATE_TOP smartest
+// distinct models that can do the job have a current score on it. One model sold as several listings counts once.
+const GATE_TOP=20,GATE_MIN=12;
+function gate(P,pool){
+  if(!P.spec)return {on:false,have:0,of:0};
+  const m=new Map();
+  for(const r of pool){const i=iiOf(r);if(i==null||r.sub||r.isImg||(P.need&&!P.need(r)))continue;
+    const k=r.aa||r.id,e=m.get(k)||{ii:i,has:false};e.ii=Math.max(e.ii,i);e.has=e.has||P.spec(r)!=null;m.set(k,e)}
+  const top=[...m.values()].sort((a,b)=>b.ii-a.ii).slice(0,GATE_TOP),have=top.filter(e=>e.has).length;
+  return {on:have>=GATE_MIN,have,of:top.length};
+}
+// Text projects. spec = the current specialist score for the job (null when the model has none; never 0).
+// Order: Smarts tier, then the specialist score when the gate is on, then Smarts, then price as the tie-break.
+// value:true (Quick questions) is the one list that puts price ahead of Smarts inside a tier.
+const REL={spec:relFresh,specName:'reliability (fact accuracy and not bluffing, AA-Omniscience v1.1)',short:'Reliability'};
 const PROJECTS=[
-  {id:'webcode',t:'Coding',quality:true,src:'Smarts tier, then FrontierCode-AA 2.0 within it',note:'Ranked by quality, not price. Tiers come from Smarts; within each tier, models tested on FrontierCode (real changes to open-source projects, graded on whether the maintainer would accept them) come first, best score first, then the rest by Smarts. Models with only an older coding score come last. If you pay by subscription, price doesn\'t matter; if you pay per token, compare Cost per task or the cheapest-pick card. Use for websites, plugins, scripts, automations, and fixing bugs.',score:r=>r.ii,fc:r=>r.fc,alt:r=>r.code},
-  {id:'webdesign',t:'Website design',src:'Reading screenshots (MMMU-Pro) + GDPval + fact accuracy',note:'For the shopper\'s side of a website: how pages flow, what people click, and what makes buying or getting help easy. Needs a model that can look at screenshots and mockups. Ranked by image understanding, real-work quality and judgment (GDPval), and research accuracy (at least 2 of 3), then cheapest first.',need:r=>has(r,'inm','image'),score:r=>avg([r.vis,r.gdp,r.acc],2)},
-  {id:'basic',t:'Quick, simple questions',src:'Smarts (AA Intelligence Index)',note:'Everyday questions don\'t need the smartest model. Any model with a smarts score of 25 or more counts as top tier, so the cheapest capable models rise to the top.',score:r=>r.ii,tierScore:r=>r.ii==null?null:Math.min(r.ii,25)},
-  {id:'complex',t:'Deep thinking and strategy',src:'Smarts (AA Intelligence Index)',note:'For hard reasoning, planning, and strategy. Ranked by smarts, then cheapest first within each tier.',score:r=>r.ii},
-  {id:'email',t:'Email marketing',src:'GDPval writing + low hallucination',note:'For newsletters, campaigns, and email sequences. Ranked by real-work writing quality (GDPval) averaged with how rarely the model makes things up, so it won\'t invent prices or claims. Cheapest first within each tier.',score:r=>avg([r.gdp,r.honest],2)},
-  {id:'seo',t:'SEO and GEO strategy',src:'Fact accuracy + long-context + GDPval',note:'For keyword research, competitor analysis, and planning how to show up in Google and in AI answers (GEO). Ranked by fact accuracy, long-document reasoning, and real-work quality (at least 2 of 3), then cheapest first.',score:r=>avg([r.acc,r.lcr,r.gdp],2)},
-  {id:'copy',t:'Copywriting and content',src:'GDPval writing + follows rules',note:'For keyword-rich product descriptions, tags, blog posts, and video or content ideas. Ranked by real-work writing quality (GDPval), averaged with how well it follows exact instructions when that score exists, then cheapest first.',score:r=>r.gdp==null?null:(r.instr!=null?(r.gdp+r.instr)/2:r.gdp)},
-  {id:'social',t:'Social media and ads',src:'GDPval writing + follows rules + reading images',note:'For captions, ad copy, post ideas, and checking ad images. Ranked by real-work writing quality, how well it follows exact rules (character limits, hashtags), and image understanding (at least 2 of 3), then cheapest first.',score:r=>avg([r.gdp,r.instr,r.vis],2)},
-  {id:'finance',t:'Bookkeeping and finance',src:'Fact accuracy + low hallucination + GDPval + banking tasks',note:'Money work needs right answers and no made-up numbers. Ranked by the average of fact accuracy, how rarely it bluffs, real-work quality, and banking-task scores (at least 3 of the 4), then cheapest first.',score:r=>avg([r.acc,r.honest,r.gdp,r.bank],3)},
-  {id:'replies',t:'Customer replies',src:'Follows rules + low hallucination + tool use',note:'For Etsy and email replies: follows your rules, doesn\'t invent facts, and handles back-and-forth. Ranked by the average of those scores (at least 2), then cheapest first.',score:r=>avg([r.instr,r.honest,r.tool,r.bank],2)},
-  {id:'sheets',t:'Spreadsheets and data',src:'Data analysis (AA-AnalystAgent) + long-context + coding',note:'For reports, trackers, and number crunching. Ranked by the average of data-analysis, long-context, and coding scores (at least 2), then cheapest first.',score:r=>avg([r.analyst,r.lcr,r.code],2)},
-  {id:'agents',t:'Agents and automations',src:'Coding + tool use + low hallucination + long-context',note:'For scheduled tasks and n8n-style automations that run on their own. Ranked by the average of those four scores (at least 3), then cheapest first.',score:r=>avg([r.code,r.tool,r.honest,r.lcr],3)},
-  {id:'docs',t:'Long documents and PDFs',src:'Long-context accuracy (AA-LCR)',note:'For reading contracts, statements, and long reports. Ranked by long-context accuracy, then cheapest first.',score:r=>r.lcr},
+  {id:'webcode',t:'Coding',note:'For websites, plugins, scripts, automations, and fixing bugs. If you pay by subscription, price doesn\'t matter; if you pay per token, compare Cost per task.',spec:r=>fv(r,'fc'),specName:'FrontierCode-AA 2.0 (real changes to open-source projects)',short:'FrontierCode'},
+  {id:'webdesign',t:'Website design',note:'For the shopper\'s side of a website: how pages flow, what people click, and what makes buying easy. Only models that can look at screenshots and mockups are listed.',need:r=>has(r,'inm','image'),spec:r=>fv(r,'vis'),specName:'MMMU-Pro (reading images)',short:'Reads images'},
+  {id:'basic',t:'Quick, simple questions',value:true,note:'Everyday questions don\'t need the smartest model. Any model with a Smarts score of 25 or more counts as top tier, and inside a tier the cheapest comes first. This is the one list that puts price ahead of smarts.',tierScore:r=>Math.min(iiOf(r),25)},
+  {id:'complex',t:'Deep thinking and strategy',note:'For hard reasoning, planning, and strategy.'},
+  Object.assign({id:'email',t:'Email marketing',note:'For newsletters, campaigns, and email sequences, where a made-up price or claim does harm.'},REL),
+  {id:'seo',t:'SEO and GEO strategy',note:'For keyword research, competitor analysis, and planning how to show up in Google and in AI answers (GEO). The long-document test this used to rank by (AA-LCR) is no longer run on new models.'},
+  {id:'copy',t:'Copywriting and content',note:'For product descriptions, tags, blog posts, and content ideas. No current test measures marketing writing.'},
+  {id:'social',t:'Social media and ads',note:'For captions, ad copy, post ideas, and checking ad images. Only models that can look at images are listed.',need:r=>has(r,'inm','image'),spec:r=>fv(r,'vis'),specName:'MMMU-Pro (reading images)',short:'Reads images'},
+  Object.assign({id:'finance',t:'Bookkeeping and finance',note:'Money work needs right answers and no made-up numbers.'},REL),
+  Object.assign({id:'replies',t:'Customer replies',note:'For Etsy and email replies: gets facts right and doesn\'t invent them.'},REL),
+  {id:'sheets',t:'Spreadsheets and data',note:'For reports, trackers, and number crunching.',spec:r=>fv(r,'analyst'),specName:'AA-AnalystAgent (spreadsheet and data questions)',short:'Data analysis'},
+  {id:'agents',t:'Agents and automations',note:'For scheduled tasks and n8n-style automations that run on their own.',spec:r=>fv(r,'auto'),specName:'AutomationBench-AA 1.5 (finishing business workflows across apps without breaking rules)',short:'Automations'},
+  {id:'docs',t:'Long documents and PDFs',note:'For reading contracts, statements, and long reports.',spec:r=>fv(r,'gdppdf'),specName:'GDP.pdf v1.1 (questions about long, real professional PDFs)',short:'Long PDFs'},
   {id:'image',img:true,t:'Image generation',src:'Image quality (AA Image Arena Elo)',note:'Ranked by image quality from blind votes, where people pick the better of two images (Artificial Analysis Image Arena), then cheapest per image within each tier. Models marked Free to download can run free on your own computer with ComfyUI.',need:r=>r.isImg||has(r,'outm','image'),score:r=>r.elo,price:r=>r.pImg},
-  {id:'design',img:true,t:'Graphics and design',src:'Image quality (AA Image Arena Elo)',note:'For logos, social graphics, flyers, and product mockups. Ranked by overall image quality from blind votes, then cheapest per image within each tier. Turn on Show subscription-only tools to add design apps such as Canva, Adobe Firefly, and Ideogram (best at text in images).',need:r=>r.isImg||has(r,'outm','image'),score:r=>r.elo,price:r=>r.pImg},
-  {id:'art',img:true,t:'Art',src:'Image quality (AA Image Arena Elo)',note:'For illustrations, paintings, and artistic images. Ranked by overall image quality from blind votes, then cheapest per image; no test scores art styles separately yet. Turn on Show subscription-only tools to add art apps such as Midjourney and Krea. Models marked Free to download can run free on your own computer with ComfyUI.',need:r=>r.isImg||has(r,'outm','image'),score:r=>r.elo,price:r=>r.pImg},
-  {id:'video',t:'Video editing',src:'Smarts, models that can watch video',note:'These models can watch video to plan edits, write scripts, and find clips. None of them edit video files; video editing tools charge per minute, not per token, so they aren\'t in this list. Ranked by smarts, then cheapest first.',need:r=>has(r,'inm','video'),score:r=>r.ii}
+  {id:'design',img:true,defBest:'commercial_design',t:'Graphics and design',src:'Image quality (AA Image Arena Elo)',note:'For logos, social graphics, flyers, and product mockups. Ranked by overall image quality from blind votes, then cheapest per image within each tier. Turn on Show subscription-only tools to add design apps such as Canva, Adobe Firefly, and Ideogram (best at text in images).',need:r=>r.isImg||has(r,'outm','image'),score:r=>r.elo,price:r=>r.pImg},
+  {id:'art',img:true,defBest:'art',t:'Art',src:'Image quality (AA Image Arena Elo)',note:'For illustrations, paintings, and artistic images. Ranked by overall image quality from blind votes, then cheapest per image. Turn on Show subscription-only tools to add art apps such as Midjourney and Krea. Models marked Free to download can run free on your own computer with ComfyUI.',need:r=>r.isImg||has(r,'outm','image'),score:r=>r.elo,price:r=>r.pImg},
+  {id:'video',t:'Video understanding',note:'These models can watch video to plan edits, write scripts, and find clips. None of them make or edit video files; video tools charge per minute, not per token, so they aren\'t in this list.',need:r=>has(r,'inm','video')}
 ];
+// Sets each row's tier and scores, then sorts. Missing scores go last inside a tier; they are never read as 0.
+// Top tier = within 10% of the best; for Quick questions it is exactly the 25 mark, with no 10% allowance.
+// Tier 5 = Unranked: no current Smarts score, so nothing says how good the model is.
+function rankProject(P,list,G){
+  const ts=P.tierScore||iiOf;let mx=0;
+  for(const r of list){if(r.sub)continue;r._ii=iiOf(r);r._t=r._ii==null?null:ts(r);r._spec=P.spec?P.spec(r):null;r._score=r._ii;if(r._t!=null&&r._t>mx)mx=r._t}
+  for(const r of list){if(r.sub){r._tier=4;r._price=r.plan;continue}
+    r._tier=r._t==null?5:r._t>=mx*(P.value?1:0.9)?1:r._t>=mx*0.75?2:3;r._price=num(r.blend)}
+  const last=(a,b)=>(a==null)-(b==null);
+  const price=(a,b)=>last(a._price,b._price)||((a._price??0)-(b._price??0));
+  const smarts=(a,b)=>last(a._ii,b._ii)||((b._ii??0)-(a._ii??0));
+  const spec=(a,b)=>G&&G.on?(last(a._spec,b._spec)||((b._spec??0)-(a._spec??0))):0;
+  return list.sort((a,b)=>(a._tier-b._tier)||(P.value?(price(a,b)||smarts(a,b)):(spec(a,b)||smarts(a,b)||price(a,b)))||String(a.id).localeCompare(String(b.id)));
+}
+// What the Project fit cell says for one row.
+function fitText(P,r,G){
+  if(r._ii==null)return 'no current test';
+  const s=r._spec,v=s==null?'':P.short+' '+(Math.abs(s)>=1000?Math.round(s):s.toFixed(1));
+  return 'Smarts '+r._ii.toFixed(1)+(P.spec?(s!=null?' · '+v:(G&&G.on?' · no '+P.short+' score':'')):'');
+}
+function fitSrc(P,G){return P.value?'Smarts 25 or more, then cheapest':!P.spec?'General smarts (AA Intelligence Index)':G.on?'Smarts tier, then '+P.short:'General smarts ('+P.short+': '+G.have+' of top '+G.of+' tested)'}
+function gateNote(P,G){
+  if(P.value)return '';
+  if(!P.spec)return ' Ranked by general smarts (the AA Intelligence Index), because no current specialist test fits this job. Price only breaks ties.';
+  if(G.on)return ' Ranked by Smarts tier, then by '+P.specName+', then by smarts. '+G.have+' of the top '+G.of+' models have a current score on that test; a model without one ranks below the tested models in its tier. Price only breaks ties.';
+  return ' Ranked by general smarts for now: only '+G.have+' of the top '+G.of+' models have a current score on '+P.specName+', and it takes '+GATE_MIN+' before that test ranks this list. Price only breaks ties.';
+}
+// Best value = the cheapest paid model in the top tier. Costs are compared in one unit only: cost per test
+// task when every top-tier model has one, otherwise the typical token price for all of them.
+function bestValue(list){
+  const c=list.filter(r=>!r.sub&&r._tier===1&&num(r.blend)>0);
+  if(!c.length)return null;
+  const all=c.every(r=>num(r.cpt)>0),f=all?(r=>r.cpt):(r=>r.blend);
+  return {r:c.reduce((b,r)=>f(r)<f(b)?r:b),unit:all?'task':'tokens'};
+}
+// Free chat models: truly $0, text in and text out only, and not a router or a tool-only model.
+const NOT_CHAT=/(^|[\/\-_.])(router|auto|toolcall|tool-call|embed|embedding|rerank|reranker|guard|moderation|ocr|tts|whisper)([\/\-_.:]|$)/i;
+function isFreeChat(r){
+  if(r.sub||r.isImg||r.pin!==0||r.pout!==0)return false;
+  const i=r.inm||[],o=r.outm||[];
+  if(!i.includes('text')||o.length!==1||o[0]!=='text')return false;
+  return !NOT_CHAT.test(r.id||'');
+}
+// 1 = Recommended (tested, Smarts 25 or more), 2 = tested below 25, 3 = Unranked (not tested; newest first).
+function rankFree(list){
+  for(const r of list){r._ii=iiOf(r);r._fq=r._ii==null?3:r._ii>=25?1:2}
+  return list.sort((a,b)=>(a._fq-b._fq)||((b._ii??0)-(a._ii??0))||((b.created||0)-(a.created||0))||String(a.id).localeCompare(String(b.id)));
+}
+// RANK-END
 const $=id=>document.getElementById(id);
 let rows=[],state=fresh(),goal='value';
-function fresh(){return {q:'',prov:'',minctx:0,maxin:'',maxout:'',mincode:'',mingpqa:'',minrel:'',where:'',scored:false,textonly:true,freeonly:false,tee:false,view:'s',proj:'',subs:false,bestfor:'',radar:[],sort:['ii','desc']}}
+function fresh(){return {q:'',prov:'',minctx:0,maxin:'',maxout:'',mincode:'',mingpqa:'',minrel:'',where:'',scored:false,textonly:true,freeonly:false,freechat:false,tee:false,view:'s',proj:'',subs:false,bestfor:'',radar:[],sort:['ii','desc']}}
 function fmtB(n){return n>=1000?(n/1000).toFixed(n%1000?1:0)+'T':(n%1?n.toFixed(1):n)+'B'}
-function cols(){const c=COLS.slice();if(state.subs){const w=c.findIndex(x=>x.k==='where');c.splice(w,0,PLANCOL,NOTESCOL)}if(!proj())return c;const P=proj();const f=Object.assign({},FITCOL,{src:bf()?'Arena category score: '+catName(bf()):P.src,s:P.img?'top tier first, then cheapest per image':'top tier first, then cheapest'});const i=c.findIndex(x=>x.k==='model');c.splice(i+1,0,f);return c}
+function cols(){const c=COLS.slice();if(state.subs){const w=c.findIndex(x=>x.k==='where');c.splice(w,0,PLANCOL,NOTESCOL)}if(!proj()){if(state.freechat){const i=c.findIndex(x=>x.k==='model');c.splice(i+1,0,Object.assign({},FITCOL,{t:'Free chat rating',src:'$0 chat models',s:'tested first, then unranked'}))}return c}const P=proj();const f=Object.assign({},FITCOL,{src:bf()?'Arena category score: '+catName(bf()):P.img?P.src:fitSrc(P,curGate()),s:P.img?'top tier first, then cheapest per image':P.value?'top tier first, then cheapest':'best first; price breaks ties'});const i=c.findIndex(x=>x.k==='model');c.splice(i+1,0,f);return c}
 function save(){try{localStorage.setItem('mpf',JSON.stringify({state,goal}))}catch(e){}}
 function load(){try{const v=JSON.parse(localStorage.getItem('mpf')||'null');if(v&&v.state){state=Object.assign(fresh(),v.state);if(!'psra'.includes(state.view)||state.view.length!==1)state.view='s';goal=v.goal||''}}catch(e){}}
 
@@ -406,16 +487,18 @@ function filtered(){
     const P=proj();
     if(P&&P.need&&!P.need(r))return false;
     if(r.isImg&&!(P&&P.img))return false;
-    if(P&&!P.img&&(P.fc?!qv(P,r):P.score(r)==null))return false;
+    if(P&&!P.img&&state.scored&&iiOf(r)==null)return false;
+    if(state.freechat&&!P&&!isFreeChat(r))return false;
     if(state.textonly&&r.media&&!(P&&P.img))return false;
     if(state.freeonly&&!(r.free||r.blend===0))return false;
     if(!state.tee&&/:tee$/.test(r.id||''))return false;
     return true;
   });
   const P=proj();
-  if(P){const B=bf(),sf=B?(r=>r.ar&&r.ar[B]!=null?r.ar[B]:null):P.score,ts=B?sf:(P.tierScore||P.score);let mx=0;for(const r of out){if(r.sub)continue;r._score=sf(r);r._t=ts(r);if(r._t!=null&&r._t>mx)mx=r._t}
-    for(const r of out){if(r.sub){r._tier=4;r._price=r.plan;continue}r._tier=r._t==null?(P.fc?(P.fc(r)!=null?3:5):3):P.img?(mx-r._t<=60?1:mx-r._t<=120?2:3):(r._t>=mx*0.9?1:r._t>=mx*0.75?2:3);r._price=(P.price||(x=>x.blend))(r)}
-    if(state.sort[0]==='fit'&&P.quality){const f=r=>P.fc(r)??-1,i=r=>P.score(r)??-1,o=r=>P.alt(r)??-1;out.sort((a,b)=>(a._tier-b._tier)||(f(b)-f(a))||(i(b)-i(a))||(o(b)-o(a))||((a._price??1e9)-(b._price??1e9)));return out}
+  if(!P&&state.freechat){rankFree(out);if(state.sort[0]==='fit')return out}
+  if(P&&!P.img){rankProject(P,out,curGate());if(state.sort[0]==='fit')return out}
+  else if(P){const B=bf(),sf=B?(r=>r.ar&&r.ar[B]!=null?r.ar[B]:null):P.score,ts=B?sf:(P.tierScore||P.score);let mx=0;for(const r of out){if(r.sub)continue;r._score=sf(r);r._t=ts(r);if(r._t!=null&&r._t>mx)mx=r._t}
+    for(const r of out){if(r.sub){r._tier=4;r._price=r.plan;continue}r._tier=r._t==null?3:mx-r._t<=60?1:mx-r._t<=120?2:3;r._price=(P.price||(x=>x.blend))(r)}
     if(state.sort[0]==='fit'){out.sort((a,b)=>a._tier-b._tier||((a._score==null)-(b._score==null))||((a._price??1e9)-(b._price??1e9))||((b._score||0)-(a._score||0)));return out}}
   const [k,dir]=state.sort,sgn=dir==='asc'?1:-1;
   out.sort((a,b)=>{let x=a[k],y=b[k];
@@ -519,10 +602,19 @@ function render(){renderHelpers();renderNotable();renderTrending();
   const P=proj();
   if(P&&list.length){const pr=r=>P.img?(r.pImg!=null?'$'+r.pImg.toFixed(3)+' per image':r.arOnly?'price not listed':r.isImg?'no API (download or app only)':r.pimg!=null?fmt$(r.pimg)+' per 1M image tokens':'price not listed'):typ(r);
     const hi=best(list,r=>r._score),cheap=best(list.filter(r=>r._tier<=2&&(r._price||0)>0),r=>r._price,true);
-    const line=r=>esc([['','Top tier','Strong','Fair','Subscription','Older score'][r._tier],P.fc?qv(P,r):r._score!=null?(P.img?(bf()?'Arena '+catName(bf())+' '+r._score:'Elo '+r._score):'score '+r._score.toFixed(1)):'',pr(r)].filter(Boolean).join(' · '));
-    $('picks').innerHTML=[card(' top','Best pick for '+(bf()?catName(bf()).toLowerCase()+' images':P.t.toLowerCase()),list[0],line),
+    const G=curGate(),bv=P.img?null:bestValue(list);
+    const line=r=>esc([['','Top tier','Strong','Fair','Subscription','Unranked'][r._tier],P.img?(r._score!=null?(bf()?'Arena '+catName(bf())+' '+r._score:'Elo '+r._score):''):fitText(P,r,G),pr(r)].filter(Boolean).join(' · '));
+    const vline=r=>esc(['Top tier',fitText(P,r,G),bv.unit==='task'?fmt$(r.cpt)+' per test task':typ(r)].join(' · '));
+    $('picks').innerHTML=P.img?[card(' top','Best pick for '+(bf()?catName(bf()).toLowerCase()+' images':P.t.toLowerCase()),list[0],line),
       card('','Highest score for this project',hi,line),
-      card('','Cheapest paid model that does it well',cheap,line)].join('');
+      card('','Cheapest paid model that does it well',cheap,line)].join('')
+    :[card(' top','Best pick for '+P.t.toLowerCase()+(P.value?'':' (quality first)'),list[0]._tier<5?list[0]:null,line),
+      card('','Best value: cheapest in the top tier',bv&&bv.r,vline),
+      card('','Cheapest paid model rated Strong or better',cheap,line)].join('');
+  } else if(state.freechat){const rec=list.filter(r=>r._fq===1);
+    // Only a tested model with a Smarts score of 25 or more is ever called recommended.
+    $('picks').innerHTML=rec.length?card(' top','Recommended free chat model',rec[0],r=>'smarts '+r._ii.toFixed(1)+' · free')
+      :'<div class="pick"><span class="k">No recommended free chat model this week</span><span class="d">No free chat model has a current Smarts score of 25 or more. The list shows tested models first, then unranked ones.</span></div>';
   } else $('picks').innerHTML=list.length?[
     card(' top','Top match for this view',p1,r=>(r.ii!=null?'smarts '+r.ii:r.code!=null?'coding '+r.code:'no scores')+' · '+typ(r)),
     card('','Cheapest paid model with scores',p2,r=>'smarts '+(r.ii??'–')+' · '+typ(r)),
@@ -545,11 +637,14 @@ function syncInputs(){
   // Buttons show in alphabetical order by label, so a new one lands in the right place on its own.
   $('goals').innerHTML=PROJECTS.map(p=>({t:p.t,h:'<button class="goal" type="button" data-p="'+p.id+'" aria-pressed="'+(p.id===state.proj)+'">'+p.t+'</button>'})).concat(GOALS.map(g=>({t:g.t,h:'<button class="goal" type="button" data-g="'+g.id+'" aria-pressed="'+(!state.proj&&g.id===goal)+'">'+g.t+'</button>'}))).sort((a,b)=>a.t.localeCompare(b.t,'en',{sensitivity:'base'})).map(x=>x.h).join('');
   const P=proj(),g=GOALS.find(g=>g.id===goal);
-  $('goalnote').textContent=P?(bf()?'Ranked by the Arena '+catName(bf())+' score, from blind votes on that kind of image, then cheapest per image within each tier. Top tier = within 60 points of the best; Strong = within 120.':P.note+(P.img?' Top tier = within 60 points of the best; Strong = within 120.'+(ARENA?' Use Best for in the filters to rank by one kind of image, such as photorealistic or text in images.':''):' Top tier = within 10% of the best score here; Strong = within 25%.')):g?g.note:'Custom filters. Pick a button above to start over.';
+  $('goalnote').textContent=P?(bf()?'Ranked by the Arena '+catName(bf())+' score, from blind votes on that kind of image, then cheapest per image within each tier. Top tier = within 60 points of the best; Strong = within 120.':P.note+(P.img?' Top tier = within 60 points of the best; Strong = within 120.'+(ARENA?' Use Best for in the filters to rank by one kind of image, such as photorealistic or text in images.':''):gateNote(P,curGate())+' Top tier = within 10% of the best Smarts score here; Strong = within 25%. Untick Only models with test scores to see unranked models, listed last.')):g?g.note:'Custom filters. Pick a button above to start over.';
 }
 function setGoal(id){goal=id;const keep=state.textonly,ks=state.subs,kb=state.bestfor;state=fresh();state.textonly=keep;state.subs=ks;state.bestfor=kb;GOALS.find(g=>g.id===id).apply(state);syncInputs();render()}
 
-function setProj(id){const keep=state.textonly,view=state.view,ks=state.subs,kb=state.bestfor;state=fresh();state.textonly=keep;state.view=view;state.subs=ks;state.bestfor=kb;state.proj=id;state.sort=['fit','asc'];goal='';syncInputs();render()}
+function setProj(id){const keep=state.textonly,view=state.view,ks=state.subs,kb=state.bestfor;state=fresh();state.textonly=keep;state.view=view;state.subs=ks;state.proj=id;const P=proj();
+  // Design and Art open on their own Arena category when the feed has it; a text project hides models with no current test.
+  state.bestfor=P&&P.defBest&&ARENA&&ARENA.cats.some(c=>c.id===P.defBest)?P.defBest:P&&P.id==='image'?kb:'';state.scored=!!P&&!P.img;
+  state.sort=['fit','asc'];goal='';syncInputs();render()}
 function refocus(el){if(el&&typeof el.focus==='function')el.focus()}
 $('goals').addEventListener('click',e=>{const p=e.target.closest('[data-p]');if(p){const id=p.dataset.p;setProj(id);refocus([...$('goals').querySelectorAll('[data-p]')].find(x=>x.dataset.p===id));return}const b=e.target.closest('[data-g]');if(b){const id=b.dataset.g;setGoal(id);refocus([...$('goals').querySelectorAll('[data-g]')].find(x=>x.dataset.g===id))}});
 $('bestfor').addEventListener('change',()=>{const v=$('bestfor').value;const P=proj();if(v&&!(P&&P.img)){state.bestfor=v;setProj('image');return}state.bestfor=v;state.radar=[];if(P)state.sort=['fit','asc'];goal='';syncInputs();render()});
