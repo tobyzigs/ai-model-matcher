@@ -1,5 +1,5 @@
 {
-"updated": "2026-12-21",
+"updated": "2026-12-28",
 "source": "https://artificialanalysis.ai/evaluations/frontiercode-2-0",
 "test": "FrontierCode-AA 2.0",
 "models": [
@@ -110,7 +110,7 @@
 },
 {
 "slug": "kimi-k3-1-pro",
-"name": "Kimi K3.1 Pro",
+"name": "Kimi K3.1 Pro (max)",
 "score": 25.5
 },
 {

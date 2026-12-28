@@ -1,6 +1,6 @@
 {
-"updated": "2026-12-21",
-"week": "Week of December 21, 2026",
+"updated": "2026-12-28",
+"week": "Week of December 28, 2026",
 "picks": [
 {
 "name": "Anarlog",
@@ -9,40 +9,12 @@
 "paid": "$14/user/mo",
 "what": "Takes AI meeting notes on your own computer without a bot joining the call. Notes stay on your device.",
 "license": "MIT",
-"stars": "12.1k GitHub stars",
+"stars": "15k GitHub stars",
 "early": false,
 "setup": "Some setup",
 "url": "https://github.com/fastrepl/anarlog",
 "found_on": "GitHub trending (this week)",
 "found_url": "https://github.com/trending?since=weekly"
-},
-{
-"name": "Shumai",
-"use": "Client video review and approvals",
-"replaces": "Frame.io Pro",
-"paid": "$15/member/mo",
-"what": "Self-hosted video and image review: clients leave time-stamped comments, approve cuts, and download watermarked files.",
-"license": "MIT",
-"stars": "305 GitHub stars",
-"early": true,
-"setup": "Technical",
-"url": "https://github.com/shumaiOne/shumai",
-"found_on": "Open Source Radar (Dec 20)",
-"found_url": "https://github.com/sourav-ojha/open-source-radar/issues/118"
-},
-{
-"name": "LocalGPT",
-"use": "Phone app for your own AI",
-"replaces": "ChatGPT Plus",
-"paid": "$20/mo",
-"what": "ChatGPT-style phone app that talks to an AI model running on your own computer, so chats stay private.",
-"license": "MIT",
-"stars": "60 GitHub stars",
-"early": true,
-"setup": "Technical",
-"url": "https://github.com/yazinsai/localgpt",
-"found_on": "Hacker News, Show HN",
-"found_url": "https://trendoday.com/hacker-news/story/50914919-show-hn-localgpt-a-chatgpt-style-ios-android-app-for-your"
 }
 ]
 }
